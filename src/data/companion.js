@@ -48,6 +48,39 @@ export const WIFE_STATES = {
       'Ordenó tus cables sobre la mesa con cuidado. Te mira con una sonrisa tranquila, confiada en el futuro contigo.',
     ],
   },
+  shy: {
+    label: 'Emocionada / tímida',
+    color: 'text-pink-400',
+    border: 'border-pink-500/40',
+    bg: 'bg-pink-500/10',
+    image: '/wife/shy.webp',
+    lines: [
+      '"No tenías que esforzarte tanto por mí, {user}…" Se sonroja un poco y no deja de mirar cómo te preocupas por cada detalle.',
+      'Te tomó la mano un segundo más de lo normal. Se siente verdaderamente a salvo contigo.',
+    ],
+  },
+  surprised: {
+    label: 'Sorprendida',
+    color: 'text-cyan-400',
+    border: 'border-cyan-500/40',
+    bg: 'bg-cyan-500/10',
+    image: '/wife/surprised.webp',
+    lines: [
+      '"¿Todo esto lo conseguiste tú solo estudiando, {user}?" Te mira con los ojos abiertos, genuinamente impresionada.',
+      'No esperaba verte llegar con tanto avance hoy. "Sabía que eras brillante con las máquinas."',
+    ],
+  },
+  sleepy: {
+    label: 'Con sueño',
+    color: 'text-indigo-300',
+    border: 'border-indigo-500/40',
+    bg: 'bg-indigo-500/10',
+    image: '/wife/sleepy.webp',
+    lines: [
+      'Se frota los ojos frente al escritorio. "Ya es tarde, {user}… ¿hacemos solo una lección más y nos dormimos?"',
+      'Se quedó medio dormida esperando a que terminaras de repasar. Te sonríe débilmente para que no te sientas culpable.',
+    ],
+  },
   hungry: {
     label: 'Con hambre',
     color: 'text-amber-400',
@@ -84,11 +117,16 @@ export const WIFE_STATES = {
 };
 
 export function getWifeMood(home, userName = 'amor') {
-  const { health, hunger, security } = home.stats;
+  const { health, hunger, security, affection } = home.stats;
+  const hour = new Date().getHours();
+
   let key = 'safe';
   if (health < 45) key = 'sick';
   else if (hunger < 40) key = 'hungry';
   else if (security < 45) key = 'insecure';
+  else if (hour >= 23 || hour < 6) key = 'sleepy';
+  else if (home.funds >= 80 && security >= 80) key = 'surprised';
+  else if (affection >= 90 && security >= 75) key = 'shy';
 
   const cfg = WIFE_STATES[key];
   const seed = new Date().getDate() + Math.floor(home.funds || 0);
@@ -101,9 +139,6 @@ export function getWifeMood(home, userName = 'amor') {
   };
 }
 
-/**
- * Aplica deterioro diario realista según los días desde la última visita.
- */
 export function applyDailyDecay(home, todayStr) {
   if (!home.lastDecayDate || home.lastDecayDate === todayStr) return home;
   const last = new Date(`${home.lastDecayDate}T00:00:00`).getTime();
