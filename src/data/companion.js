@@ -5,13 +5,24 @@ export const HOME_ITEMS = [
     cost: 15,
     desc: 'Quita el hambre y da un poco de calma.',
     effect: { hunger: 35, security: 5, affection: 5 },
+    reactionMood: 'shy',
+    reactionLines: [
+      '"¿Todo esto lo conseguiste para mí, {user}?" Se sienta contigo en la mesa y te sirve la mitad.',
+      'Sonríe con las mejillas tibias mientras come. "Contigo hasta el pan simple sabe a hogar."',
+    ],
   },
   {
     id: 'alquiler',
     name: 'Alquiler y cuentas',
     cost: 45,
-    desc: 'Asegura el techo y la luz. Sube fuerte la Seguridad.',
+    desc: 'Reinicia el plazo del alquiler (7 días) y sube fuerte la Seguridad.',
     effect: { security: 35, affection: 10 },
+    resetsRent: true,
+    reactionMood: 'surprised',
+    reactionLines: [
+      '"¿Ya pudiste pagar el alquiler completo, {user}?" Respira profundo y te abraza con fuerza.',
+      'Deja el comprobante sobre la mesa con alivio. "Por fin podremos dormir tranquilos esta semana."',
+    ],
   },
   {
     id: 'medicina',
@@ -19,6 +30,11 @@ export const HOME_ITEMS = [
     cost: 30,
     desc: 'Cura el malestar y recupera su Salud.',
     effect: { health: 45, security: 10, affection: 8 },
+    reactionMood: 'safe',
+    reactionLines: [
+      'Toma la medicina y apoya la cabeza en tu hombro. "Gracias por cuidarme siempre, {user}."',
+      '"Perdón por preocuparte… ya me siento mucho mejor con verte aquí."',
+    ],
   },
   {
     id: 'ropa',
@@ -26,6 +42,11 @@ export const HOME_ITEMS = [
     cost: 40,
     desc: 'Para el frío de la pieza. Sube Salud y Seguridad.',
     effect: { health: 15, security: 20, affection: 15 },
+    reactionMood: 'shy',
+    reactionLines: [
+      'Se envuelve en el abrigo nuevo y se sonroja. "Está súper calentito… gracias, {user}."',
+      'Te mira con ternura. "Primero me abrigas a mí antes que a ti, siempre eres así."',
+    ],
   },
   {
     id: 'regalo',
@@ -33,6 +54,11 @@ export const HOME_ITEMS = [
     cost: 25,
     desc: 'Una flor, un té rico o algo que le guste.',
     effect: { affection: 28, security: 5 },
+    reactionMood: 'shy',
+    reactionLines: [
+      '"No tenías que gastar en esto, {user}…" Lo guarda con muchísimo cuidado, sin dejar de sonreír.',
+      'Se le iluminan los ojos al verlo. "Me haces sentir la mujer más afortunada del mundo."',
+    ],
   },
 ];
 
@@ -46,6 +72,7 @@ export const WIFE_STATES = {
     lines: [
       'Te preparó té mientras revisabas tus apuntes. "No necesitamos lujos, {user}. Con verte aquí y saber que estamos bien me basta."',
       'Ordenó tus cables sobre la mesa con cuidado. Te mira con una sonrisa tranquila, confiada en el futuro contigo.',
+      'Se queda un momento viendo cómo trabajas con las máquinas. "Qué suerte tengo de caminar a tu lado."',
     ],
   },
   shy: {
@@ -116,44 +143,68 @@ export const WIFE_STATES = {
   },
 };
 
-export function getWifeMood(home, userName = 'amor') {
+export function getWifeMood(home, userName = 'amor', completedCount = 0) {
   const { health, hunger, security, affection } = home.stats;
   const hour = new Date().getHours();
+  const rentDue = typeof home.rentDueDays === 'number' ? home.rentDueDays : 7;
 
   let key = 'safe';
   if (health < 45) key = 'sick';
   else if (hunger < 40) key = 'hungry';
-  else if (security < 45) key = 'insecure';
+  else if (security < 45 || rentDue <= 1) key = 'insecure';
   else if (hour >= 23 || hour < 6) key = 'sleepy';
   else if (home.funds >= 80 && security >= 80) key = 'surprised';
   else if (affection >= 90 && security >= 75) key = 'shy';
 
   const cfg = WIFE_STATES[key];
-  const seed = new Date().getDate() + Math.floor(home.funds || 0);
-  const rawLine = cfg.lines[seed % cfg.lines.length];
+  let pool = [...cfg.lines];
+
+  // Mecánica 3: Diálogos extra por Afecto alto o progreso en la Ruta
+  if (key === 'safe' && affection >= 85) {
+    pool.push('Te abraza por la espalda un segundo. "Cada día contigo se siente más como un hogar de verdad, {user}."');
+  }
+  if (key === 'safe' && completedCount >= 3) {
+    pool.push('"Ya llevas {count} lecciones dominadas, {user}. Me encanta ver cómo construyes nuestro futuro con tus manos."');
+  }
+  if (key === 'insecure' && rentDue <= 1) {
+    pool.push('"El alquiler vence muy pronto, {user}… sé que estás haciendo todo lo que puedes, no te rindas."');
+  }
+
+  const seed = new Date().getDate() + Math.floor(home.funds || 0) + completedCount;
+  const rawLine = pool[seed % pool.length];
 
   return {
     key,
     ...cfg,
-    line: rawLine.replaceAll('{user}', userName || 'amor'),
+    line: rawLine
+      .replaceAll('{user}', userName || 'amor')
+      .replaceAll('{count}', String(completedCount)),
   };
 }
 
 export function applyDailyDecay(home, todayStr) {
-  if (!home.lastDecayDate || home.lastDecayDate === todayStr) return home;
+  const baseRent = typeof home.rentDueDays === 'number' ? home.rentDueDays : 7;
+  if (!home.lastDecayDate || home.lastDecayDate === todayStr) {
+    return { ...home, rentDueDays: baseRent };
+  }
+
   const last = new Date(`${home.lastDecayDate}T00:00:00`).getTime();
   const now = new Date(`${todayStr}T00:00:00`).getTime();
   const days = Math.min(7, Math.max(0, Math.floor((now - last) / (1000 * 60 * 60 * 24))));
-  if (days <= 0) return home;
+  if (days <= 0) return { ...home, rentDueDays: baseRent };
+
+  const rentDueDays = Math.max(0, baseRent - days);
+  const rentMissedPenalty = rentDueDays === 0 ? 15 : 0;
 
   const hunger = Math.max(0, home.stats.hunger - days * 18);
-  const security = Math.max(0, home.stats.security - days * 12);
+  const security = Math.max(0, home.stats.security - days * 12 - rentMissedPenalty);
   const healthPenalty = (hunger < 25 ? days * 12 : 0) + (security < 25 ? days * 8 : 0);
   const health = Math.max(10, home.stats.health - healthPenalty);
   const affection = Math.max(10, home.stats.affection - (security < 30 ? days * 4 : 0));
 
   return {
     ...home,
+    rentDueDays,
     lastDecayDate: todayStr,
     stats: { hunger, security, health, affection },
   };

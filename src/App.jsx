@@ -32,13 +32,14 @@ import {
   Download,
   Upload,
   Wallet,
+  CalendarDays,
 } from 'lucide-react';
 
 import { MENTORS } from './data/mentors';
 import { ONBOARDING_STEPS, COMPLEMENT_SUGGESTIONS } from './data/onboarding';
 import { DAILY_STIMULI } from './data/dailyStimuli';
 import { UNITS } from './data/curriculum';
-import { HOME_ITEMS, getWifeMood, applyDailyDecay } from './data/companion';
+import { HOME_ITEMS, WIFE_STATES, getWifeMood, applyDailyDecay } from './data/companion';
 
 const STORAGE_KEY = 'ricecup_home_v6';
 
@@ -64,6 +65,7 @@ function createInitialState() {
     },
     home: {
       funds: 30,
+      rentDueDays: 7,
       lastDecayDate: getTodayStr(),
       stats: {
         security: 60,
@@ -155,6 +157,10 @@ export default function App() {
   const [imgError, setImgError] = useState(false);
   const fileInputRef = useRef(null);
 
+  // Mecánica 1: Reacción temporal al usar/comprar un objeto
+  const [tempReaction, setTempReaction] = useState(null);
+  const reactionTimerRef = useRef(null);
+
   // Motor de Lección
   const [activeLesson, setActiveLesson] = useState(null);
   const [lessonPhase, setLessonPhase] = useState('learn');
@@ -181,25 +187,55 @@ export default function App() {
     }
   }, [data]);
 
-  const wifeMood = getWifeMood(data.home, data.userName || 'amor');
+  useEffect(() => {
+    return () => {
+      if (reactionTimerRef.current) clearTimeout(reactionTimerRef.current);
+    };
+  }, []);
+
+  const completedLessons = data.completedLessons || [];
+  const baseWifeMood = getWifeMood(data.home, data.userName || 'amor', completedLessons.length);
+  const activeMood = tempReaction || baseWifeMood;
 
   useEffect(() => {
     setImgError(false);
-  }, [wifeMood.key]);
+  }, [activeMood.image]);
 
   const getMentor = (id) => MENTORS.find((m) => m.id === id) || MENTORS[0];
 
   const allLessonIds = UNITS.flatMap((u) => u.lessons.map((l) => l.id));
   const totalLessons = allLessonIds.length;
-  const completedLessons = data.completedLessons || [];
   const overallProgress = totalLessons
     ? Math.round((completedLessons.length / totalLessons) * 100)
     : 0;
+
+  const rentDueDays = typeof data.home.rentDueDays === 'number' ? data.home.rentDueDays : 7;
 
   const isLessonUnlocked = (lessonId) => {
     const idx = allLessonIds.indexOf(lessonId);
     if (idx <= 0) return true;
     return completedLessons.includes(allLessonIds[idx - 1]);
+  };
+
+  const triggerReaction = (item) => {
+    if (reactionTimerRef.current) clearTimeout(reactionTimerRef.current);
+    const moodKey = item.reactionMood || 'shy';
+    const cfg = WIFE_STATES[moodKey] || WIFE_STATES.safe;
+    const pool = item.reactionLines || cfg.lines;
+    const pickedLine = pool[Math.floor(Math.random() * pool.length)].replaceAll(
+      '{user}',
+      data.userName || 'amor'
+    );
+
+    setTempReaction({
+      key: moodKey,
+      ...cfg,
+      line: pickedLine,
+    });
+
+    reactionTimerRef.current = setTimeout(() => {
+      setTempReaction(null);
+    }, 4500);
   };
 
   const applyItemEffect = (item, usedFromInventory = false) => {
@@ -217,25 +253,29 @@ export default function App() {
         nextInv[item.id] = Math.max(0, (nextInv[item.id] || 0) - 1);
       }
 
+      const nextRentDays = item.resetsRent ? 7 : prev.home.rentDueDays ?? 7;
+
       const name = prev.wifeName || 'Ella';
-      const eventMsg =
-        item.id === 'alquiler'
-          ? `Pagaste ${item.name}. ${name} respiró aliviada al ver las cuentas al día.`
-          : item.id === 'medicina'
-          ? `Le diste ${item.name}. ${name} se siente un poco mejor y te tomó la mano.`
-          : `Usaste ${item.name}. ${name} te agradeció en silencio con una sonrisa sincera.`;
+      const eventMsg = item.resetsRent
+        ? `Pagaste ${item.name}. Alquiler cubierto por 7 días. ${name} respiró aliviada.`
+        : item.id === 'medicina'
+        ? `Le diste ${item.name}. ${name} se siente un poco mejor y te tomó la mano.`
+        : `Usaste ${item.name}. ${name} te agradeció en silencio con una sonrisa sincera.`;
 
       return {
         ...prev,
         home: {
           ...prev.home,
           funds: nextFunds,
+          rentDueDays: nextRentDays,
           stats: nextStats,
           inventory: nextInv,
           lastEvent: eventMsg,
         },
       };
     });
+
+    triggerReaction(item);
   };
 
   const startLesson = (lesson, mentorId) => {
@@ -674,8 +714,8 @@ export default function App() {
             <div className="font-bold text-sm leading-none truncate text-[#3E362E]">
               {data.wifeName || 'Hogar'}
             </div>
-            <div className={`text-[10px] font-semibold mt-1 ${wifeMood.color}`}>
-              {wifeMood.label}
+            <div className={`text-[10px] font-semibold mt-1 ${activeMood.color}`}>
+              {activeMood.label}
             </div>
           </button>
 
@@ -969,14 +1009,14 @@ export default function App() {
             </div>
           )}
 
-          {/* PESTAÑA HOGAR CÁLIDA — OPCIÓN 2 APLICADA */}
+          {/* PESTAÑA HOGAR CON LAS 3 MECÁNICAS */}
           {tab === 'home' && (
             <div className="space-y-4">
-              <div className={`p-3.5 rounded-3xl border ${wifeMood.bg} ${wifeMood.border} space-y-3 shadow-sm`}>
+              <div className={`p-3.5 rounded-3xl border ${activeMood.bg} ${activeMood.border} space-y-3 shadow-sm transition-colors duration-300`}>
                 {!imgError && (
                   <div className="w-full h-80 rounded-2xl overflow-hidden bg-[#E5DDD1] border border-[#DDD3C3]">
                     <img
-                      src={wifeMood.image}
+                      src={activeMood.image}
                       alt={data.wifeName}
                       onError={() => setImgError(true)}
                       className="w-full h-full object-cover object-[50%_20%]"
@@ -986,18 +1026,41 @@ export default function App() {
 
                 <div className="flex items-center justify-between px-1">
                   <h2 className="text-lg font-extrabold text-[#3E362E]">{data.wifeName}</h2>
-                  <span className={`text-[11px] font-bold ${wifeMood.color}`}>
-                    {wifeMood.label}
+                  <span className={`text-[11px] font-bold ${activeMood.color}`}>
+                    {activeMood.label}
                   </span>
                 </div>
 
                 <p className="text-xs text-[#4D4339] leading-relaxed italic px-1">
-                  {wifeMood.line}
+                  {activeMood.line}
                 </p>
 
                 <div className="text-[11px] text-[#6B6054] bg-[#FFFCF7]/80 p-2.5 rounded-xl border border-[#E6DDD0]">
                   {data.home.lastEvent}
                 </div>
+              </div>
+
+              {/* Mecánica 2: Contador de días para el alquiler */}
+              <div
+                className={`p-3 rounded-2xl border flex items-center justify-between gap-2 shadow-sm ${
+                  rentDueDays <= 2
+                    ? 'bg-[#F9EDED] border-[#EACCCC] text-[#8F4343]'
+                    : 'bg-[#FFFCF7] border-[#E6DDD0] text-[#52483E]'
+                }`}
+              >
+                <div className="flex items-center gap-2 text-xs font-semibold">
+                  <CalendarDays size={15} />
+                  <span>
+                    {rentDueDays === 0
+                      ? 'Alquiler vencido — Seguridad en riesgo'
+                      : `Próximo pago de alquiler en ${rentDueDays} ${
+                          rentDueDays === 1 ? 'día' : 'días'
+                        }`}
+                  </span>
+                </div>
+                <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-lg bg-black/5">
+                  $45
+                </span>
               </div>
 
               <div className="p-3.5 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] grid grid-cols-2 gap-3 shadow-sm">
