@@ -25,115 +25,79 @@ import {
   Lightbulb,
   Target,
   AlertTriangle,
-  User,
+  Home,
+  Heart,
+  Shield,
+  Utensils,
+  Activity,
   Download,
   Upload,
-  Clock,
-  Award,
-  Edit3,
+  Wallet,
 } from 'lucide-react';
 
 import { MENTORS } from './data/mentors';
 import { ONBOARDING_STEPS, COMPLEMENT_SUGGESTIONS } from './data/onboarding';
 import { DAILY_STIMULI } from './data/dailyStimuli';
 import { UNITS } from './data/curriculum';
-import { COMPANION, getCompanionState } from './data/companion';
-import AdaAvatar from './components/AdaAvatar';
+import { HOME_ITEMS, getWifeMood, applyDailyDecay } from './data/companion';
 
-const STORAGE_KEY = 'ricecup_mobile_v5';
-const LEGACY_KEY = 'ricecup_mobile_v4';
-
-const DAILY_GOALS = [
-  { id: 'light', minutes: 5, label: '5 min/día', desc: 'Mantener la racha sin excusas', targetXp: 25 },
-  { id: 'regular', minutes: 15, label: '15 min/día', desc: 'Avance constante y sólido', targetXp: 65 },
-  { id: 'hard', minutes: 30, label: '30 min/día', desc: 'Rigor real de certificación', targetXp: 130 },
-  { id: 'beast', minutes: 60, label: '60 min/día', desc: 'Modo examen intensivo', targetXp: 250 },
-];
-
-const AVATAR_EMOJIS = ['🧑‍💻', '👨‍🔧', '🛠️', '⚡', '🐧', '🛡️', '🛰️', '🧠', '🦊', '🦉', '🤖', '🎯'];
-
-const AVATAR_RINGS = [
-  { id: 'emerald', label: 'Esmeralda', cls: 'from-emerald-400 to-cyan-500' },
-  { id: 'cyan', label: 'Cian', cls: 'from-cyan-400 to-blue-600' },
-  { id: 'amber', label: 'Ámbar', cls: 'from-amber-400 to-orange-600' },
-  { id: 'violet', label: 'Violeta', cls: 'from-violet-400 to-fuchsia-600' },
-  { id: 'rose', label: 'Carmesí', cls: 'from-rose-400 to-red-600' },
-];
-
-function getRankTitle(xp) {
-  if (xp >= 1500) return 'Arquitecto';
-  if (xp >= 800) return 'Especialista';
-  if (xp >= 300) return 'Operador';
-  return 'Iniciado';
-}
+const STORAGE_KEY = 'ricecup_home_v6';
 
 function getTodayStr() {
   return new Date().toISOString().slice(0, 10);
 }
 
-function createProfile(overrides = {}) {
+function createInitialState() {
   return {
-    id: overrides.id || `prof_${Date.now()}`,
-    nickname: overrides.nickname || 'Wizzrds',
-    targetTitle: overrides.targetTitle || 'CompTIA A+ Core 1 & 2',
-    dailyGoalMinutes: overrides.dailyGoalMinutes || 30,
-    dailyXpToday: overrides.dailyXpToday || 0,
-    lastActiveDate: overrides.lastActiveDate || getTodayStr(),
-    avatar: overrides.avatar || {
-      emoji: '🧑‍💻',
-      ring: 'from-emerald-400 to-cyan-500',
-    },
-    xp: overrides.xp || 0,
-    streak: overrides.streak || 1,
-    completedLessons: overrides.completedLessons || [],
-    completedStimuli: overrides.completedStimuli || [],
-    affinity: overrides.affinity || { sofia: 30, mateo: 25, elena: 20, tomas: 20 },
-    calibration: overrides.calibration || {
-      onboarded: false,
+    onboarded: false,
+    userName: '',
+    wifeName: '',
+    xp: 0,
+    streak: 1,
+    completedLessons: [],
+    completedStimuli: [],
+    affinity: { sofia: 30, mateo: 25, elena: 20, tomas: 20 },
+    calibration: {
       selectedOpts: [],
       discardedOpts: [],
       customItems: [],
       complements: ['english'],
     },
+    home: {
+      funds: 30,
+      lastDecayDate: getTodayStr(),
+      stats: {
+        security: 60,
+        affection: 75,
+        hunger: 70,
+        health: 90,
+      },
+      inventory: {
+        comida: 1,
+        alquiler: 0,
+        medicina: 0,
+        ropa: 0,
+        regalo: 0,
+      },
+      lastEvent: 'Hoy empezamos juntos. Todo lo que aprendas con las máquinas nos ayudará a salir adelante.',
+    },
   };
 }
 
-function loadInitialStore() {
+function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed?.profiles && Object.keys(parsed.profiles).length > 0) {
-        return parsed;
-      }
-    }
-    const legacyRaw = localStorage.getItem(LEGACY_KEY);
-    if (legacyRaw) {
-      const leg = JSON.parse(legacyRaw);
-      const migrated = createProfile({
-        id: 'default',
-        nickname: 'Wizzrds',
-        targetTitle: 'CompTIA A+ Core 1 & 2',
-        xp: leg.xp ?? 0,
-        streak: leg.streak ?? 1,
-        completedLessons: leg.completedLessons ?? [],
-        completedStimuli: leg.completedStimuli ?? [],
-        affinity: leg.affinity ?? { sofia: 30, mateo: 25, elena: 20, tomas: 20 },
-        calibration: {
-          onboarded: leg.onboarded ?? false,
-          selectedOpts: leg.selectedOpts ?? [],
-          discardedOpts: leg.discardedOpts ?? [],
-          customItems: [],
-          complements: ['english'],
-        },
-      });
-      return { activeProfileId: 'default', profiles: { default: migrated } };
+      return {
+        ...parsed,
+        home: applyDailyDecay(parsed.home, getTodayStr()),
+      };
     }
   } catch {
     // ignore storage errors
   }
-  const initial = createProfile({ id: 'default' });
-  return { activeProfileId: 'default', profiles: { default: initial } };
+  return createInitialState();
 }
 
 function normalizeSlides(lesson) {
@@ -178,24 +142,23 @@ function isMultiCorrect(pickedArray, correctArray) {
   return a.every((val, idx) => val === b[idx]);
 }
 
-export default function App() {
-  const [store, setStore] = useState(loadInitialStore);
-  const activeProfile = store.profiles[store.activeProfileId] || Object.values(store.profiles)[0];
+function clamp(v) {
+  return Math.max(0, Math.min(100, Math.round(v)));
+}
 
+export default function App() {
+  const [data, setData] = useState(loadState);
   const [tab, setTab] = useState('route');
   const [stepIdx, setStepIdx] = useState(0);
   const [useAltPool, setUseAltPool] = useState({});
   const [customNote, setCustomNote] = useState('');
-
-  // Estado UI de Perfil
-  const [editingProfile, setEditingProfile] = useState(false);
-  const [newProfileName, setNewProfileName] = useState('');
   const [importMsg, setImportMsg] = useState('');
+  const [imgError, setImgError] = useState(false);
   const fileInputRef = useRef(null);
 
-  // Motor de Lección de Alto Rigor
+  // Motor de Lección
   const [activeLesson, setActiveLesson] = useState(null);
-  const [lessonPhase, setLessonPhase] = useState('learn'); // 'learn' | 'quiz' | 'summary'
+  const [lessonPhase, setLessonPhase] = useState('learn');
   const [slideIdx, setSlideIdx] = useState(0);
   const [queue, setQueue] = useState([]);
   const [totalInitialExercises, setTotalInitialExercises] = useState(0);
@@ -205,7 +168,7 @@ export default function App() {
   const [pickedMulti, setPickedMulti] = useState([]);
   const [checked, setChecked] = useState(false);
   const [lastWasCorrect, setLastWasCorrect] = useState(false);
-  const [showQuitConfirm, setShowQuitConfirm] = useState(false);
+  const [lastLoot, setLastLoot] = useState(null);
 
   // Daily stimulus
   const [stimulusIdx, setStimulusIdx] = useState(0);
@@ -213,124 +176,67 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     } catch {
       // ignore storage errors
     }
-  }, [store]);
+  }, [data]);
 
-  const updateActiveProfile = (updater) => {
-    setStore((prev) => {
-      const id = prev.activeProfileId;
-      const current = prev.profiles[id];
-      if (!current) return prev;
-      const updated = typeof updater === 'function' ? updater(current) : { ...current, ...updater };
-      return {
-        ...prev,
-        profiles: {
-          ...prev.profiles,
-          [id]: updated,
-        },
-      };
-    });
-  };
+  const wifeMood = getWifeMood(data.home, data.userName || 'amor');
 
-  const gainXp = (amount, mentorId) => {
-    const today = getTodayStr();
-    updateActiveProfile((p) => {
-      const sameDay = p.lastActiveDate === today;
-      return {
-        ...p,
-        xp: p.xp + amount,
-        dailyXpToday: (sameDay ? p.dailyXpToday : 0) + amount,
-        lastActiveDate: today,
-        affinity: mentorId
-          ? { ...p.affinity, [mentorId]: Math.min(100, (p.affinity[mentorId] ?? 10) + 10) }
-          : p.affinity,
-      };
-    });
-  };
-
-  const resetCurrentProfileCalibration = () => {
-    updateActiveProfile((p) => ({
-      ...p,
-      calibration: {
-        onboarded: false,
-        selectedOpts: [],
-        discardedOpts: [],
-        customItems: [],
-        complements: ['english'],
-      },
-    }));
-    setStepIdx(0);
-    setUseAltPool({});
-  };
-
-  const handleCreateProfile = () => {
-    const clean = newProfileName.trim();
-    if (!clean) return;
-    const p = createProfile({ nickname: clean });
-    setStore((prev) => ({
-      activeProfileId: p.id,
-      profiles: { ...prev.profiles, [p.id]: p },
-    }));
-    setNewProfileName('');
-    setStepIdx(0);
-    setTab('route');
-  };
-
-  const handleExportJson = () => {
-    const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `ricecup_backup_${activeProfile.nickname}_${getTodayStr()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const handleImportJson = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      try {
-        const data = JSON.parse(ev.target.result);
-        if (data?.profiles && data?.activeProfileId) {
-          setStore(data);
-          setImportMsg('Respaldo importado correctamente.');
-        } else {
-          setImportMsg('El archivo no tiene formato válido de RiceCup.');
-        }
-      } catch {
-        setImportMsg('Error al leer el archivo JSON.');
-      }
-      setTimeout(() => setImportMsg(''), 3500);
-    };
-    reader.readAsText(file);
-  };
+  useEffect(() => {
+    setImgError(false);
+  }, [wifeMood.key]);
 
   const getMentor = (id) => MENTORS.find((m) => m.id === id) || MENTORS[0];
 
   const allLessonIds = UNITS.flatMap((u) => u.lessons.map((l) => l.id));
   const totalLessons = allLessonIds.length;
-  const completedLessons = activeProfile.completedLessons || [];
+  const completedLessons = data.completedLessons || [];
   const overallProgress = totalLessons
     ? Math.round((completedLessons.length / totalLessons) * 100)
     : 0;
-
-  const currentGoalObj =
-    DAILY_GOALS.find((g) => g.minutes === activeProfile.dailyGoalMinutes) || DAILY_GOALS[2];
-  const dailyXpToday =
-    activeProfile.lastActiveDate === getTodayStr() ? activeProfile.dailyXpToday || 0 : 0;
-  const dailyGoalPct = Math.min(100, Math.round((dailyXpToday / currentGoalObj.targetXp) * 100));
-
-  const companionState = getCompanionState(activeProfile, currentGoalObj.targetXp);
 
   const isLessonUnlocked = (lessonId) => {
     const idx = allLessonIds.indexOf(lessonId);
     if (idx <= 0) return true;
     return completedLessons.includes(allLessonIds[idx - 1]);
+  };
+
+  const applyItemEffect = (item, usedFromInventory = false) => {
+    setData((prev) => {
+      const s = prev.home.stats;
+      const nextStats = {
+        security: clamp(s.security + (item.effect.security || 0)),
+        affection: clamp(s.affection + (item.effect.affection || 0)),
+        hunger: clamp(s.hunger + (item.effect.hunger || 0)),
+        health: clamp(s.health + (item.effect.health || 0)),
+      };
+      const nextFunds = usedFromInventory ? prev.home.funds : Math.max(0, prev.home.funds - item.cost);
+      const nextInv = { ...prev.home.inventory };
+      if (usedFromInventory) {
+        nextInv[item.id] = Math.max(0, (nextInv[item.id] || 0) - 1);
+      }
+
+      const name = prev.wifeName || 'Ella';
+      const eventMsg =
+        item.id === 'alquiler'
+          ? `Pagaste ${item.name}. ${name} respiró aliviada al ver las cuentas al día.`
+          : item.id === 'medicina'
+          ? `Le diste ${item.name}. ${name} se siente un poco mejor y te tomó la mano.`
+          : `Usaste ${item.name}. ${name} te agradeció en silencio con una sonrisa sincera.`;
+
+      return {
+        ...prev,
+        home: {
+          ...prev.home,
+          funds: nextFunds,
+          stats: nextStats,
+          inventory: nextInv,
+          lastEvent: eventMsg,
+        },
+      };
+    });
   };
 
   const startLesson = (lesson, mentorId) => {
@@ -346,7 +252,7 @@ export default function App() {
     setPickedMulti([]);
     setChecked(false);
     setLastWasCorrect(false);
-    setShowQuitConfirm(false);
+    setLastLoot(null);
     setLessonPhase(slides.length > 0 ? 'learn' : 'quiz');
   };
 
@@ -371,12 +277,32 @@ export default function App() {
       const nextCount = answeredCount + 1;
       setAnsweredCount(nextCount);
       if (rest.length === 0) {
+        const cashEarned = activeLesson.type === 'chest' ? 40 : 25;
+        const dropPool = ['comida', 'comida', 'regalo', 'medicina'];
+        const droppedId = dropPool[Math.floor(Math.random() * dropPool.length)];
+        const droppedItem = HOME_ITEMS.find((it) => it.id === droppedId);
+
+        setLastLoot({ cash: cashEarned, item: droppedItem });
+
         if (!completedLessons.includes(activeLesson.id)) {
-          updateActiveProfile((p) => ({
-            ...p,
-            completedLessons: [...p.completedLessons, activeLesson.id],
+          setData((prev) => ({
+            ...prev,
+            xp: prev.xp + activeLesson.xp,
+            completedLessons: [...prev.completedLessons, activeLesson.id],
+            affinity: {
+              ...prev.affinity,
+              [activeLesson.mentorId]: Math.min(100, (prev.affinity[activeLesson.mentorId] ?? 10) + 10),
+            },
+            home: {
+              ...prev.home,
+              funds: prev.home.funds + cashEarned,
+              inventory: {
+                ...prev.home.inventory,
+                [droppedId]: (prev.home.inventory[droppedId] || 0) + 1,
+              },
+              lastEvent: `Ganaste $${cashEarned} y conseguiste "${droppedItem.name}" para la casa.`,
+            },
           }));
-          gainXp(activeLesson.xp, activeLesson.mentorId);
         }
         setLessonPhase('summary');
       } else {
@@ -392,12 +318,43 @@ export default function App() {
     setLastWasCorrect(false);
   };
 
-  // --- ONBOARDING ---
-  const cal = activeProfile.calibration;
-  if (!cal.onboarded) {
+  const handleExportJson = () => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ricecup_hogar_${getTodayStr()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportJson = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const parsed = JSON.parse(ev.target.result);
+        if (parsed?.home && parsed?.calibration) {
+          setData(parsed);
+          setImportMsg('Respaldo cargado.');
+        } else {
+          setImportMsg('Archivo no válido.');
+        }
+      } catch {
+        setImportMsg('Error al leer JSON.');
+      }
+      setTimeout(() => setImportMsg(''), 3000);
+    };
+    reader.readAsText(file);
+  };
+
+  // --- ONBOARDING (ELLA TE PREGUNTA TU NOMBRE Y EL SUYO) ---
+  if (!data.onboarded) {
+    const cal = data.calibration;
     const totalSteps = ONBOARDING_STEPS.length + 1;
-    const isFinalMetaStep = stepIdx === ONBOARDING_STEPS.length;
-    const step = !isFinalMetaStep ? ONBOARDING_STEPS[stepIdx] : null;
+    const isLoreStep = stepIdx === ONBOARDING_STEPS.length;
+    const step = !isLoreStep ? ONBOARDING_STEPS[stepIdx] : null;
     const pool = step
       ? useAltPool[step.id]
         ? [...step.options, ...step.altPool]
@@ -417,12 +374,12 @@ export default function App() {
               <span className="font-bold tracking-tight text-base">RiceCup</span>
             </div>
             <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-zinc-900 text-zinc-400 border border-zinc-800">
-              Calibración {stepIdx + 1}/{totalSteps}
+              {stepIdx + 1}/{totalSteps}
             </span>
           </div>
 
           <div className="flex-1 overflow-y-auto px-4 py-3.5 space-y-4">
-            {!isFinalMetaStep ? (
+            {!isLoreStep ? (
               <>
                 <div>
                   <h1 className="text-lg font-bold leading-snug">{step.title}</h1>
@@ -443,7 +400,7 @@ export default function App() {
                       >
                         <button
                           onClick={() =>
-                            updateActiveProfile((p) => ({
+                            setData((p) => ({
                               ...p,
                               calibration: {
                                 ...p.calibration,
@@ -463,7 +420,7 @@ export default function App() {
                         <div className="flex items-center gap-1.5">
                           <button
                             onClick={() =>
-                              updateActiveProfile((p) => ({
+                              setData((p) => ({
                                 ...p,
                                 calibration: {
                                   ...p.calibration,
@@ -483,7 +440,7 @@ export default function App() {
                           </button>
                           <button
                             onClick={() =>
-                              updateActiveProfile((p) => ({
+                              setData((p) => ({
                                 ...p,
                                 calibration: {
                                   ...p.calibration,
@@ -523,7 +480,7 @@ export default function App() {
                           <button
                             key={h.id}
                             onClick={() =>
-                              updateActiveProfile((p) => ({
+                              setData((p) => ({
                                 ...p,
                                 calibration: {
                                   ...p.calibration,
@@ -551,7 +508,7 @@ export default function App() {
                       onChange={(e) => setCustomNote(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' && customNote.trim()) {
-                          updateActiveProfile((p) => ({
+                          setData((p) => ({
                             ...p,
                             calibration: {
                               ...p.calibration,
@@ -561,13 +518,13 @@ export default function App() {
                           setCustomNote('');
                         }
                       }}
-                      placeholder="Ej. Automatización, Go, Linux..."
+                      placeholder="Ej. Linux, redes, electricidad..."
                       className="flex-1 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm outline-none focus:border-cyan-500"
                     />
                     <button
                       onClick={() => {
                         if (!customNote.trim()) return;
-                        updateActiveProfile((p) => ({
+                        setData((p) => ({
                           ...p,
                           calibration: {
                             ...p.calibration,
@@ -598,7 +555,7 @@ export default function App() {
                 {stepIdx === ONBOARDING_STEPS.length - 1 && (
                   <div className="space-y-2 pt-2 border-t border-zinc-900">
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-300">
-                      <Sparkles size={13} /> Complementos sugeridos (boosters)
+                      <Sparkles size={13} /> Complementos sugeridos
                     </div>
                     <div className="space-y-1.5">
                       {COMPLEMENT_SUGGESTIONS.map((c) => {
@@ -607,7 +564,7 @@ export default function App() {
                           <button
                             key={c.id}
                             onClick={() =>
-                              updateActiveProfile((p) => ({
+                              setData((p) => ({
                                 ...p,
                                 calibration: {
                                   ...p.calibration,
@@ -633,57 +590,39 @@ export default function App() {
                 )}
               </>
             ) : (
-              <div className="space-y-4">
-                <div>
-                  <h1 className="text-lg font-bold leading-snug">Identidad y Meta Diaria</h1>
-                  <p className="text-xs text-zinc-400 mt-1">
-                    Define quién está entrenando y qué tan duro quieres que te exija la app cada día.
+              /* PASO FINAL: ELLA SE PRESENTA Y TE PREGUNTA LOS NOMBRES */
+              <div className="space-y-4 py-2">
+                <div className="p-4 rounded-3xl bg-zinc-900 border border-zinc-800 space-y-2">
+                  <div className="text-[11px] uppercase tracking-wider text-emerald-400 font-bold">
+                    Nuestro hogar
+                  </div>
+                  <p className="text-sm text-zinc-200 leading-relaxed italic">
+                    “Sé que no tenemos mucho y que a veces el dinero no alcanza. Pero amo cómo te brillan los ojos cuando entiendes las máquinas. Vamos a salir adelante juntos.”
                   </p>
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs text-zinc-400 font-semibold">Nickname</label>
-                  <input
-                    value={activeProfile.nickname}
-                    onChange={(e) => updateActiveProfile({ nickname: e.target.value })}
-                    className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-emerald-500"
-                    placeholder="Tu apodo o alias"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-xs text-zinc-400 font-semibold">Título / Meta a la que aspiras</label>
-                  <input
-                    value={activeProfile.targetTitle}
-                    onChange={(e) => updateActiveProfile({ targetTitle: e.target.value })}
-                    className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-emerald-500"
-                    placeholder="Ej. CompTIA A+ Core 1 & 2"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-xs text-zinc-400 font-semibold flex items-center gap-1.5">
-                    <Clock size={13} className="text-cyan-400" /> Meta diaria de estudio
+                  <label className="text-xs text-zinc-300 font-semibold">
+                    “¿Cómo quieres que te llame?” (Tu nombre)
                   </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {DAILY_GOALS.map((g) => {
-                      const active = activeProfile.dailyGoalMinutes === g.minutes;
-                      return (
-                        <button
-                          key={g.id}
-                          onClick={() => updateActiveProfile({ dailyGoalMinutes: g.minutes })}
-                          className={`p-3 rounded-2xl border text-left transition ${
-                            active
-                              ? 'bg-emerald-500/15 border-emerald-500 text-emerald-100'
-                              : 'bg-zinc-900 border-zinc-800 text-zinc-300'
-                          }`}
-                        >
-                          <div className="text-sm font-bold">{g.label}</div>
-                          <div className="text-[11px] text-zinc-400 mt-0.5">{g.desc}</div>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <input
+                    value={data.userName}
+                    onChange={(e) => setData((p) => ({ ...p, userName: e.target.value }))}
+                    placeholder="Ej. Felipe"
+                    className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-emerald-500"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-xs text-zinc-300 font-semibold">
+                    ¿Cuál es el nombre de tu esposa?
+                  </label>
+                  <input
+                    value={data.wifeName}
+                    onChange={(e) => setData((p) => ({ ...p, wifeName: e.target.value }))}
+                    placeholder="Su nombre..."
+                    className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-cyan-500"
+                  />
                 </div>
               </div>
             )}
@@ -698,7 +637,7 @@ export default function App() {
                 <ChevronLeft size={18} />
               </button>
             )}
-            {!isFinalMetaStep ? (
+            {!isLoreStep ? (
               <button
                 onClick={() => setStepIdx((s) => s + 1)}
                 className="flex-1 py-3 rounded-2xl bg-emerald-500 text-zinc-950 font-bold text-sm flex items-center justify-center gap-2"
@@ -707,15 +646,11 @@ export default function App() {
               </button>
             ) : (
               <button
-                onClick={() =>
-                  updateActiveProfile((p) => ({
-                    ...p,
-                    calibration: { ...p.calibration, onboarded: true },
-                  }))
-                }
-                className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-zinc-950 font-bold text-sm flex items-center justify-center gap-2"
+                disabled={!data.userName.trim() || !data.wifeName.trim()}
+                onClick={() => setData((p) => ({ ...p, onboarded: true }))}
+                className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-cyan-400 disabled:from-zinc-800 disabled:to-zinc-800 disabled:text-zinc-500 text-zinc-950 font-bold text-sm flex items-center justify-center gap-2"
               >
-                Construir mi ruta RiceCup <Zap size={17} />
+                Comenzar nuestra vida juntos <Heart size={16} />
               </button>
             )}
           </div>
@@ -735,32 +670,26 @@ export default function App() {
   return (
     <div className="h-dvh overflow-hidden bg-zinc-950 text-zinc-100 flex items-center justify-center p-0 sm:p-4">
       <div className="w-full max-w-md h-full sm:h-[760px] bg-zinc-950 sm:border sm:border-zinc-800 sm:rounded-[2.5rem] flex flex-col overflow-hidden shadow-2xl relative">
-        <header className="px-4 pt-3.5 pb-2.5 flex items-center justify-between border-b border-zinc-900 bg-zinc-950 shrink-0">
-          <button
-            onClick={() => setTab('profile')}
-            className="flex items-center gap-2 text-left"
-          >
-            <div
-              className={`w-8 h-8 rounded-full bg-gradient-to-br ${activeProfile.avatar.ring} p-[2px]`}
-            >
-              <div className="w-full h-full rounded-full bg-zinc-950 flex items-center justify-center text-sm">
-                {activeProfile.avatar.emoji}
-              </div>
+        {/* HEADER SUPERIOR: ESTADO DEL HOGAR Y ESPOSA */}
+        <header className="px-3.5 pt-3 pb-2.5 flex items-center justify-between border-b border-zinc-900 bg-zinc-950 shrink-0 gap-2">
+          <button onClick={() => setTab('home')} className="text-left min-w-0">
+            <div className="font-bold text-sm leading-none truncate">
+              {data.wifeName || 'Hogar'}
             </div>
-            <div>
-              <div className="font-bold text-sm leading-none">{activeProfile.nickname}</div>
-              <div className="text-[10px] text-zinc-400 mt-0.5">
-                Meta hoy: {dailyXpToday}/{currentGoalObj.targetXp} XP
-              </div>
+            <div className={`text-[10px] font-semibold mt-1 ${wifeMood.color}`}>
+              {wifeMood.label}
             </div>
           </button>
 
-          <div className="flex items-center gap-1.5">
-            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-bold">
-              <Flame size={12} /> {activeProfile.streak}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
+              <Wallet size={11} /> ${data.home.funds}
             </div>
             <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-bold">
-              <Zap size={12} /> {activeProfile.xp} XP
+              <Shield size={11} /> {data.home.stats.security}%
+            </div>
+            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-bold">
+              <Heart size={11} /> {data.home.stats.affection}%
             </div>
           </div>
         </header>
@@ -768,40 +697,12 @@ export default function App() {
         <main className="flex-1 overflow-y-auto px-4 py-3.5 space-y-5">
           {tab === 'route' && (
             <>
-              {/* BURBUJA DE LA COMPANION (ADA) CON AVATAR VECTORIAL */}
-              <div
-                className={`p-3 rounded-2xl border ${companionState.bg} ${companionState.border} flex items-center gap-3`}
-              >
-                <AdaAvatar mood={companionState.key} size={46} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-extrabold text-zinc-100">{companionState.name}</span>
-                    <span className={`text-[10px] font-bold ${companionState.text}`}>
-                      {companionState.label}
-                    </span>
-                  </div>
-                  <p className="text-xs text-zinc-300 leading-snug mt-0.5">{companionState.line}</p>
-                </div>
-              </div>
-
-              <div className="p-3 rounded-2xl bg-zinc-900/70 border border-zinc-800 space-y-1.5">
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="text-zinc-300 font-semibold flex items-center gap-1.5">
-                    <Clock size={12} className="text-emerald-400" /> Meta diaria ({currentGoalObj.label})
-                  </span>
-                  <span className="font-mono text-emerald-400">{dailyGoalPct}%</span>
-                </div>
-                <div className="w-full h-1.5 rounded-full bg-zinc-950 overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-emerald-400 transition-all"
-                    style={{ width: `${dailyGoalPct}%` }}
-                  />
-                </div>
-              </div>
-
               <div className="flex items-center justify-between px-1">
                 <span className="text-xs text-zinc-400">
-                  {completedLessons.length} de {totalLessons} lecciones dominadas ({overallProgress}%)
+                  {completedLessons.length} de {totalLessons} lecciones ({overallProgress}%)
+                </span>
+                <span className="text-[11px] text-amber-300 flex items-center gap-1 font-bold">
+                  <Flame size={12} /> Racha {data.streak}
                 </span>
               </div>
 
@@ -955,19 +856,23 @@ export default function App() {
                     </button>
                     <button
                       onClick={() => {
-                        if (!activeProfile.completedStimuli.includes(currentStimulus.id)) {
-                          updateActiveProfile((p) => ({
+                        if (!data.completedStimuli.includes(currentStimulus.id)) {
+                          setData((p) => ({
                             ...p,
+                            xp: p.xp + currentStimulus.xp,
                             completedStimuli: [...p.completedStimuli, currentStimulus.id],
+                            home: {
+                              ...p.home,
+                              funds: p.home.funds + 10,
+                            },
                           }));
-                          gainXp(currentStimulus.xp, currentStimulus.mentorId);
                         }
                         setShowAnswer(false);
                         setStimulusIdx((i) => (i + 1) % DAILY_STIMULI.length);
                       }}
                       className="py-2.5 rounded-2xl bg-emerald-500 text-zinc-950 text-xs font-bold"
                     >
-                      Lo dominé (+{currentStimulus.xp} XP)
+                      Lo dominé (+$10)
                     </button>
                   </div>
                 )}
@@ -1012,13 +917,13 @@ export default function App() {
                     <div className="flex justify-between text-[11px] mb-1">
                       <span className="text-zinc-400">Afinidad</span>
                       <span className="font-bold text-emerald-400">
-                        {activeProfile.affinity[m.id] ?? 10}%
+                        {data.affinity[m.id] ?? 10}%
                       </span>
                     </div>
                     <div className="w-full h-1.5 rounded-full bg-zinc-950 overflow-hidden">
                       <div
                         className="h-full rounded-full bg-emerald-400"
-                        style={{ width: `${activeProfile.affinity[m.id] ?? 10}%` }}
+                        style={{ width: `${data.affinity[m.id] ?? 10}%` }}
                       />
                     </div>
                   </div>
@@ -1072,185 +977,116 @@ export default function App() {
             </div>
           )}
 
-          {tab === 'profile' && (
+          {/* NUEVA PESTAÑA: HOGAR (REEMPLAZA PERFIL) */}
+          {tab === 'home' && (
             <div className="space-y-4">
-              <div className="p-4 rounded-3xl bg-zinc-900 border border-zinc-800 flex flex-col items-center text-center relative">
-                <button
-                  onClick={() => setEditingProfile((v) => !v)}
-                  className="absolute top-3.5 right-3.5 p-2 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-zinc-100"
-                >
-                  <Edit3 size={15} />
-                </button>
-
-                <div
-                  className={`w-20 h-20 rounded-full bg-gradient-to-br ${activeProfile.avatar.ring} p-[3px] shadow-lg`}
-                >
-                  <div className="w-full h-full rounded-full bg-zinc-950 flex items-center justify-center text-4xl">
-                    {activeProfile.avatar.emoji}
+              {/* Retrato / Tarjeta narrativa */}
+              <div className={`p-4 rounded-3xl border ${wifeMood.bg} ${wifeMood.border} space-y-3`}>
+                {!imgError && (
+                  <div className="w-full h-44 rounded-2xl overflow-hidden bg-zinc-950 border border-zinc-800/80">
+                    <img
+                      src={wifeMood.image}
+                      alt={data.wifeName}
+                      onError={() => setImgError(true)}
+                      className="w-full h-full object-cover object-top"
+                    />
                   </div>
+                )}
+
+                <div className="flex items-center justify-between">
+                  <h2 className="text-lg font-extrabold text-zinc-100">{data.wifeName}</h2>
+                  <span className={`text-[11px] font-bold ${wifeMood.color}`}>
+                    {wifeMood.label}
+                  </span>
                 </div>
 
-                <div className="mt-3 text-lg font-extrabold">{activeProfile.nickname}</div>
-                <div className="text-xs text-cyan-400 font-semibold mt-0.5 flex items-center gap-1">
-                  <Award size={13} /> Aspirando a: {activeProfile.targetTitle}
-                </div>
-                <span className="mt-2 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                  Rango: {getRankTitle(activeProfile.xp)}
-                </span>
+                <p className="text-xs text-zinc-200 leading-relaxed italic">
+                  {wifeMood.line}
+                </p>
 
-                <div className="grid grid-cols-3 gap-2 w-full mt-4 pt-3 border-t border-zinc-800">
-                  <div>
-                    <div className="text-base font-black text-cyan-300">{activeProfile.xp}</div>
-                    <div className="text-[10px] text-zinc-400">XP total</div>
-                  </div>
-                  <div>
-                    <div className="text-base font-black text-amber-300">{activeProfile.streak}</div>
-                    <div className="text-[10px] text-zinc-400">Racha días</div>
-                  </div>
-                  <div>
-                    <div className="text-base font-black text-emerald-400">{overallProgress}%</div>
-                    <div className="text-[10px] text-zinc-400">Avance</div>
-                  </div>
+                <div className="text-[11px] text-zinc-400 bg-zinc-950/70 p-2.5 rounded-xl border border-zinc-800/80">
+                  {data.home.lastEvent}
                 </div>
               </div>
 
-              {editingProfile && (
-                <div className="p-4 rounded-2xl bg-zinc-900/80 border border-zinc-800 space-y-3">
-                  <div className="text-xs font-bold text-zinc-300">Editar identidad</div>
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] text-zinc-400">Nickname</label>
-                    <input
-                      value={activeProfile.nickname}
-                      onChange={(e) => updateActiveProfile({ nickname: e.target.value })}
-                      className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm outline-none focus:border-cyan-500"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] text-zinc-400">Título objetivo</label>
-                    <input
-                      value={activeProfile.targetTitle}
-                      onChange={(e) => updateActiveProfile({ targetTitle: e.target.value })}
-                      className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm outline-none focus:border-cyan-500"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] text-zinc-400">Rostro / Emblema</label>
-                    <div className="grid grid-cols-6 gap-1.5">
-                      {AVATAR_EMOJIS.map((em) => (
-                        <button
-                          key={em}
-                          onClick={() =>
-                            updateActiveProfile((p) => ({
-                              ...p,
-                              avatar: { ...p.avatar, emoji: em },
-                            }))
-                          }
-                          className={`p-2 rounded-xl text-lg border ${
-                            activeProfile.avatar.emoji === em
-                              ? 'bg-cyan-500/20 border-cyan-400'
-                              : 'bg-zinc-950 border-zinc-800'
-                          }`}
-                        >
-                          {em}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] text-zinc-400">Color de marco</label>
-                    <div className="flex gap-2">
-                      {AVATAR_RINGS.map((r) => (
-                        <button
-                          key={r.id}
-                          onClick={() =>
-                            updateActiveProfile((p) => ({
-                              ...p,
-                              avatar: { ...p.avatar, ring: r.cls },
-                            }))
-                          }
-                          className={`w-8 h-8 rounded-full bg-gradient-to-br ${r.cls} ${
-                            activeProfile.avatar.ring === r.cls ? 'ring-2 ring-white ring-offset-2 ring-offset-zinc-900' : ''
-                          }`}
-                          title={r.label}
+              {/* Barras de estado */}
+              <div className="p-3.5 rounded-2xl bg-zinc-900/80 border border-zinc-800 grid grid-cols-2 gap-3">
+                {[
+                  { label: 'Seguridad', val: data.home.stats.security, icon: Shield, color: 'bg-cyan-400' },
+                  { label: 'Afecto', val: data.home.stats.affection, icon: Heart, color: 'bg-rose-400' },
+                  { label: 'Saciedad', val: data.home.stats.hunger, icon: Utensils, color: 'bg-amber-400' },
+                  { label: 'Salud', val: data.home.stats.health, icon: Activity, color: 'bg-emerald-400' },
+                ].map((bar) => {
+                  const Icon = bar.icon;
+                  return (
+                    <div key={bar.label} className="space-y-1">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="flex items-center gap-1 text-zinc-300 font-semibold">
+                          <Icon size={12} /> {bar.label}
+                        </span>
+                        <span className="font-mono text-zinc-400">{bar.val}%</span>
+                      </div>
+                      <div className="w-full h-1.5 rounded-full bg-zinc-950 overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${bar.color} transition-all`}
+                          style={{ width: `${bar.val}%` }}
                         />
-                      ))}
+                      </div>
                     </div>
-                  </div>
-                </div>
-              )}
-
-              <div className="p-3.5 rounded-2xl bg-zinc-900/70 border border-zinc-800 space-y-2.5">
-                <div className="text-xs font-bold flex items-center gap-1.5 text-zinc-200">
-                  <Clock size={13} className="text-cyan-400" /> Meta diaria de estudio
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  {DAILY_GOALS.map((g) => {
-                    const active = activeProfile.dailyGoalMinutes === g.minutes;
-                    return (
-                      <button
-                        key={g.id}
-                        onClick={() => updateActiveProfile({ dailyGoalMinutes: g.minutes })}
-                        className={`p-2.5 rounded-xl border text-left transition ${
-                          active
-                            ? 'bg-emerald-500/15 border-emerald-500 text-emerald-100'
-                            : 'bg-zinc-950 border-zinc-800 text-zinc-400'
-                        }`}
-                      >
-                        <div className="text-xs font-bold">{g.label}</div>
-                        <div className="text-[10px] opacity-80">{g.targetXp} XP/día</div>
-                      </button>
-                    );
-                  })}
-                </div>
+                  );
+                })}
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-zinc-900/70 border border-zinc-800 space-y-2.5">
-                <div className="text-xs font-bold text-zinc-200">Perfiles locales</div>
-                <div className="space-y-1.5">
-                  {Object.values(store.profiles).map((p) => {
-                    const isCurrent = p.id === store.activeProfileId;
-                    return (
-                      <button
-                        key={p.id}
-                        onClick={() => setStore((prev) => ({ ...prev, activeProfileId: p.id }))}
-                        className={`w-full flex items-center justify-between p-2.5 rounded-xl border text-left ${
-                          isCurrent
-                            ? 'bg-cyan-500/10 border-cyan-500/50 text-cyan-100'
-                            : 'bg-zinc-950 border-zinc-800 text-zinc-300'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className="text-base">{p.avatar.emoji}</span>
-                          <div>
-                            <div className="text-xs font-bold">{p.nickname}</div>
-                            <div className="text-[10px] text-zinc-400">{p.xp} XP</div>
-                          </div>
-                        </div>
-                        {isCurrent && (
-                          <span className="text-[10px] font-bold text-cyan-400">Activo</span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="flex gap-2 pt-1">
-                  <input
-                    value={newProfileName}
-                    onChange={(e) => setNewProfileName(e.target.value)}
-                    placeholder="Nuevo perfil..."
-                    className="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs outline-none focus:border-emerald-500"
-                  />
-                  <button
-                    onClick={handleCreateProfile}
-                    className="px-3 rounded-xl bg-emerald-500 text-zinc-950 text-xs font-bold"
-                  >
-                    Crear
-                  </button>
-                </div>
-              </div>
-
+              {/* Cuidar del hogar / Inventario y tienda */}
               <div className="space-y-2">
+                <div className="flex items-center justify-between px-1">
+                  <span className="text-xs font-bold text-zinc-200">Cuidar del hogar</span>
+                  <span className="text-xs font-bold text-emerald-400">
+                    Fondos: ${data.home.funds}
+                  </span>
+                </div>
+
+                {HOME_ITEMS.map((item) => {
+                  const owned = data.home.inventory[item.id] || 0;
+                  const canAfford = data.home.funds >= item.cost;
+                  return (
+                    <div
+                      key={item.id}
+                      className="p-3 rounded-2xl bg-zinc-900/70 border border-zinc-800 flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-bold text-zinc-100">
+                          {item.name}{' '}
+                          {owned > 0 && (
+                            <span className="text-cyan-400 font-mono">x{owned}</span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-zinc-400 mt-0.5">{item.desc}</div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {owned > 0 && (
+                          <button
+                            onClick={() => applyItemEffect(item, true)}
+                            className="px-2.5 py-1.5 rounded-xl bg-cyan-500 text-zinc-950 text-[11px] font-bold"
+                          >
+                            Usar
+                          </button>
+                        )}
+                        <button
+                          disabled={!canAfford}
+                          onClick={() => applyItemEffect(item, false)}
+                          className="px-2.5 py-1.5 rounded-xl bg-emerald-500 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-950 text-[11px] font-bold"
+                        >
+                          ${item.cost}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Respaldo JSON y recalibrar */}
+              <div className="space-y-2 pt-2 border-t border-zinc-900">
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     onClick={handleExportJson}
@@ -1275,29 +1111,17 @@ export default function App() {
                 {importMsg && (
                   <div className="text-center text-[11px] text-emerald-400">{importMsg}</div>
                 )}
-                <button
-                  onClick={resetCurrentProfileCalibration}
-                  className="w-full py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-zinc-200 text-xs font-semibold"
-                >
-                  Recalibrar intereses de este perfil
-                </button>
               </div>
             </div>
           )}
         </main>
 
-        {/* MODAL DE LECCIÓN DE ALTO RIGOR */}
+        {/* MODAL DE LECCIÓN */}
         {activeLesson && (
           <div className="absolute inset-0 bg-zinc-950 z-30 flex flex-col p-3.5 overflow-hidden">
             <div className="flex items-center gap-2.5 mb-3 shrink-0">
               <button
-                onClick={() => {
-                  if (lessonPhase === 'summary') {
-                    setActiveLesson(null);
-                  } else {
-                    setShowQuitConfirm(true);
-                  }
-                }}
+                onClick={() => setActiveLesson(null)}
                 className="p-1.5 rounded-xl bg-zinc-900 text-zinc-400"
               >
                 <XCircle size={19} />
@@ -1315,7 +1139,9 @@ export default function App() {
                   }}
                 />
               </div>
-              <span className="text-xs font-bold text-cyan-300">+{activeLesson.xp} XP</span>
+              <span className="text-xs font-bold text-emerald-400">
+                +${activeLesson.type === 'chest' ? 40 : 25}
+              </span>
             </div>
 
             {lessonPhase === 'learn' && activeLesson._slides[slideIdx] && (
@@ -1531,13 +1357,13 @@ export default function App() {
                   <div className="w-16 h-16 mx-auto rounded-3xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
                     <Target size={34} />
                   </div>
-                  <h2 className="text-xl font-extrabold">Lección dominada</h2>
+                  <h2 className="text-xl font-extrabold">Lección completada</h2>
                   <p className="text-xs text-zinc-400 max-w-xs mx-auto">
-                    Limpiaste toda la cola de ejercicios y superaste las correcciones.
+                    Llevas algo de sustento a casa para {data.wifeName}.
                   </p>
                   <div className="grid grid-cols-2 gap-2.5 pt-1">
                     <div className="p-3 rounded-2xl bg-zinc-900 border border-zinc-800">
-                      <div className="text-[11px] text-zinc-400">Precisión 1er intento</div>
+                      <div className="text-[11px] text-zinc-400">Precisión</div>
                       <div
                         className={`text-lg font-black mt-0.5 ${
                           accuracy >= 85 ? 'text-emerald-400' : 'text-amber-400'
@@ -1547,54 +1373,25 @@ export default function App() {
                       </div>
                     </div>
                     <div className="p-3 rounded-2xl bg-zinc-900 border border-zinc-800">
-                      <div className="text-[11px] text-zinc-400">Recompensa</div>
-                      <div className="text-lg font-black text-cyan-400 mt-0.5">
-                        +{activeLesson.xp} XP
+                      <div className="text-[11px] text-zinc-400">Ganancia</div>
+                      <div className="text-lg font-black text-emerald-400 mt-0.5">
+                        +${lastLoot?.cash ?? 25}
                       </div>
                     </div>
                   </div>
+                  {lastLoot?.item && (
+                    <div className="p-2.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-xs text-cyan-200">
+                      Objeto obtenido: <strong>{lastLoot.item.name}</strong>
+                    </div>
+                  )}
                 </div>
 
                 <button
                   onClick={() => setActiveLesson(null)}
                   className="w-full py-3 rounded-2xl bg-emerald-500 text-zinc-950 font-bold text-sm shrink-0"
                 >
-                  Volver a la ruta
+                  Volver
                 </button>
-              </div>
-            )}
-
-            {/* MODAL DE CONFIRMACIÓN DE SALIDA (ADA) */}
-            {showQuitConfirm && (
-              <div className="absolute inset-0 bg-black/80 backdrop-blur-sm z-40 flex items-center justify-center p-5">
-                <div className="w-full max-w-xs p-5 rounded-3xl bg-zinc-900 border border-rose-500/40 text-center space-y-3 shadow-2xl">
-                  <div className="flex justify-center">
-                    <AdaAvatar mood="needy" size={64} />
-                  </div>
-                  <h3 className="text-base font-extrabold text-zinc-100 leading-snug">
-                    {COMPANION.quitConfirm.title}
-                  </h3>
-                  <p className="text-xs text-zinc-400 leading-relaxed">
-                    {COMPANION.quitConfirm.body}
-                  </p>
-                  <div className="flex flex-col gap-2 pt-2">
-                    <button
-                      onClick={() => setShowQuitConfirm(false)}
-                      className="w-full py-2.5 rounded-2xl bg-emerald-500 text-zinc-950 font-bold text-sm"
-                    >
-                      {COMPANION.quitConfirm.stay}
-                    </button>
-                    <button
-                      onClick={() => {
-                        setShowQuitConfirm(false);
-                        setActiveLesson(null);
-                      }}
-                      className="w-full py-2.5 rounded-2xl bg-zinc-950 border border-zinc-800 text-rose-400 font-semibold text-xs"
-                    >
-                      {COMPANION.quitConfirm.leave}
-                    </button>
-                  </div>
-                </div>
               </div>
             )}
           </div>
@@ -1606,7 +1403,7 @@ export default function App() {
             { id: 'practice', label: 'Repaso', icon: Play },
             { id: 'mentors', label: 'Mentores', icon: Users },
             { id: 'ai', label: 'IA', icon: MessageSquare },
-            { id: 'profile', label: 'Perfil', icon: User },
+            { id: 'home', label: 'Hogar', icon: Home },
           ].map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;

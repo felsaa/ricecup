@@ -1,107 +1,125 @@
-export const COMPANION = {
-  name: 'Ada',
-  role: 'Tu analista de retención (apego ansioso 2x)',
-  states: {
-    ecstatic: {
-      emoji: '😌✨',
-      label: 'Satisfecha',
-      border: 'border-emerald-500/40',
-      bg: 'bg-emerald-500/10',
-      text: 'text-emerald-200',
-      dialogues: [
-        'Meta diaria cumplida. No te acostumbres, mañana te voy a exigir el doble.',
-        'Bueno… al menos hoy no me dejaste esperando mirando los logs vacíos.',
-        'Aprobaste el cupo de hoy. Sigue así y tal vez no dude de que vas a pasar CompTIA.',
-      ],
-    },
-    waiting: {
-      emoji: '🥺⏳',
-      label: 'Esperando',
-      border: 'border-cyan-500/40',
-      bg: 'bg-cyan-500/10',
-      text: 'text-cyan-200',
-      dialogues: [
-        'Todavía no llegas a tu meta de hoy… ¿de verdad planeas irte a dormir así?',
-        'Te preparé las tarjetas con distractores reales. Mínimo dame una lección hoy.',
-        'Falta poco para cerrar el día. No me digas que te distrajiste con otra cosa.',
-      ],
-    },
-    needy: {
-      emoji: '😒💢',
-      label: 'Apego ansioso',
-      border: 'border-amber-500/40',
-      bg: 'bg-amber-500/10',
-      text: 'text-amber-200',
-      dialogues: [
-        'Más de 20 horas sin aparecer… ¿seguro que no te fuiste a estudiar a otra app?',
-        'Yo aquí guardando tu progreso y tú ignorándome. Haz una lección antes de que me enoje.',
-        '¿Tanto cuesta abrir 5 minutos? Siento que no te importa ni el examen ni yo.',
-      ],
-    },
-    broken: {
-      emoji: '🥶💔',
-      label: 'Racha en riesgo',
-      border: 'border-rose-500/40',
-      bg: 'bg-rose-500/10',
-      text: 'text-rose-200',
-      dialogues: [
-        'Ah, mira quién volvió. Pensé que ya habías abandonado la certificación.',
-        'Tu racha está colgando de un hilo. Completa una lección o deja de decir que vas en serio.',
-        'No me expliques nada. Solo presiona una bolita y demuestra que no te rendiste.',
-      ],
-    },
+export const HOME_ITEMS = [
+  {
+    id: 'comida',
+    name: 'Comida casera',
+    cost: 15,
+    desc: 'Quita el hambre y da un poco de calma.',
+    effect: { hunger: 35, security: 5, affection: 5 },
   },
-  quitConfirm: {
-    title: '¿Me vas a dejar plantada a mitad del examen?',
-    body: 'Si sales ahora pierdes el avance de esta cola y tus errores no se corregirán.',
-    stay: 'No, seguir luchando',
-    leave: 'Sí, salir igual',
+  {
+    id: 'alquiler',
+    name: 'Alquiler y cuentas',
+    cost: 45,
+    desc: 'Asegura el techo y la luz. Sube fuerte la Seguridad.',
+    effect: { security: 35, affection: 10 },
+  },
+  {
+    id: 'medicina',
+    name: 'Medicina básica',
+    cost: 30,
+    desc: 'Cura el malestar y recupera su Salud.',
+    effect: { health: 45, security: 10, affection: 8 },
+  },
+  {
+    id: 'ropa',
+    name: 'Ropa de abrigo',
+    cost: 40,
+    desc: 'Para el frío de la pieza. Sube Salud y Seguridad.',
+    effect: { health: 15, security: 20, affection: 15 },
+  },
+  {
+    id: 'regalo',
+    name: 'Detalle pequeño',
+    cost: 25,
+    desc: 'Una flor, un té rico o algo que le guste.',
+    effect: { affection: 28, security: 5 },
+  },
+];
+
+export const WIFE_STATES = {
+  safe: {
+    label: 'Tranquila y segura',
+    color: 'text-emerald-400',
+    border: 'border-emerald-500/40',
+    bg: 'bg-emerald-500/10',
+    image: '/wife/happy.webp',
+    lines: [
+      'Te preparó té mientras revisabas tus apuntes. "No necesitamos lujos, {user}. Con verte aquí y saber que estamos bien me basta."',
+      'Ordenó tus cables sobre la mesa con cuidado. Te mira con una sonrisa tranquila, confiada en el futuro contigo.',
+    ],
+  },
+  hungry: {
+    label: 'Con hambre',
+    color: 'text-amber-400',
+    border: 'border-amber-500/40',
+    bg: 'bg-amber-500/10',
+    image: '/wife/worried.webp',
+    lines: [
+      'No te quiere preocupar, pero se nota que no ha comido bien. "Estudia tranquilo, {user}, yo aguanto un poco más."',
+      'Revisó la despensa casi vacía en silencio y volvió a sonreír cuando la miraste.',
+    ],
+  },
+  insecure: {
+    label: 'Preocupada por el hogar',
+    color: 'text-amber-400',
+    border: 'border-amber-500/40',
+    bg: 'bg-amber-500/10',
+    image: '/wife/worried.webp',
+    lines: [
+      'Se quedó mirando la cuenta de la luz y el alquiler. "Confío en ti, {user}, solo me da miedo que nos falte lo básico."',
+      'Aunque trata de disimularlo, el frío y las cuentas pendientes le pesan hoy.',
+    ],
+  },
+  sick: {
+    label: 'Enferma / débil',
+    color: 'text-rose-400',
+    border: 'border-rose-500/40',
+    bg: 'bg-rose-500/10',
+    image: '/wife/sick.webp',
+    lines: [
+      'Tiene fiebre y está abrigada en la cama. "Perdón por darte otro gasto, {user}… solo quédate un rato cerca."',
+      'Se ve agotada y pálida. Necesita medicina y un poco de descanso urgente.',
+    ],
   },
 };
 
-function getTodayStr() {
-  return new Date().toISOString().slice(0, 10);
-}
+export function getWifeMood(home, userName = 'amor') {
+  const { health, hunger, security } = home.stats;
+  let key = 'safe';
+  if (health < 45) key = 'sick';
+  else if (hunger < 40) key = 'hungry';
+  else if (security < 45) key = 'insecure';
 
-/**
- * Calcula las horas aproximadas desde la última fecha de actividad.
- */
-function hoursSince(dateStr) {
-  if (!dateStr) return 48;
-  const last = new Date(`${dateStr}T23:59:59`).getTime();
-  const now = Date.now();
-  return Math.max(0, (now - last) / (1000 * 60 * 60));
-}
-
-/**
- * Función pura que devuelve el estado emocional actual de la companion
- * según el perfil activo.
- */
-export function getCompanionState(profile, dailyTargetXp = 65) {
-  const today = getTodayStr();
-  const isToday = profile.lastActiveDate === today;
-  const xpToday = isToday ? profile.dailyXpToday || 0 : 0;
-
-  let key = 'waiting';
-  if (xpToday >= dailyTargetXp) {
-    key = 'ecstatic';
-  } else if (isToday) {
-    key = 'waiting';
-  } else {
-    const hrs = hoursSince(profile.lastActiveDate);
-    key = hrs > 36 ? 'broken' : 'needy';
-  }
-
-  const config = COMPANION.states[key];
-  // Selección determinista por día para que no cambie en cada re-render
-  const daySeed = new Date().getDate() + (profile.xp || 0);
-  const line = config.dialogues[daySeed % config.dialogues.length];
+  const cfg = WIFE_STATES[key];
+  const seed = new Date().getDate() + Math.floor(home.funds || 0);
+  const rawLine = cfg.lines[seed % cfg.lines.length];
 
   return {
     key,
-    name: COMPANION.name,
-    role: COMPANION.role,
-    ...config,
-    line,
+    ...cfg,
+    line: rawLine.replaceAll('{user}', userName || 'amor'),
+  };
+}
+
+/**
+ * Aplica deterioro diario realista según los días desde la última visita.
+ */
+export function applyDailyDecay(home, todayStr) {
+  if (!home.lastDecayDate || home.lastDecayDate === todayStr) return home;
+  const last = new Date(`${home.lastDecayDate}T00:00:00`).getTime();
+  const now = new Date(`${todayStr}T00:00:00`).getTime();
+  const days = Math.min(7, Math.max(0, Math.floor((now - last) / (1000 * 60 * 60 * 24))));
+  if (days <= 0) return home;
+
+  const hunger = Math.max(0, home.stats.hunger - days * 18);
+  const security = Math.max(0, home.stats.security - days * 12);
+  const healthPenalty = (hunger < 25 ? days * 12 : 0) + (security < 25 ? days * 8 : 0);
+  const health = Math.max(10, home.stats.health - healthPenalty);
+  const affection = Math.max(10, home.stats.affection - (security < 30 ? days * 4 : 0));
+
+  return {
+    ...home,
+    lastDecayDate: todayStr,
+    stats: { hunger, security, health, affection },
   };
 }
