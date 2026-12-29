@@ -17,9 +17,12 @@ import {
   Plus,
   Trash2,
   MessageSquare,
-  Target,
   Brain,
   Terminal,
+  Lock,
+  Star,
+  Gift,
+  Lightbulb,
 } from 'lucide-react';
 
 const MENTORS = [
@@ -28,9 +31,7 @@ const MENTORS = [
     name: 'Sofía Valdés',
     role: 'SRE Staff Engineer',
     badge: 'Arquitecta de Caos',
-    accent: 'cyan',
     avatarBg: 'from-cyan-500 to-blue-700',
-    initials: 'SV',
     emoji: '🛡️',
     bio: '12 años levantando sistemas críticos en producción. Odia los parches temporales y ama los logs claros.',
     quote: 'Si no lo puedes medir ni reproducir, solo estás rezando.',
@@ -40,9 +41,7 @@ const MENTORS = [
     name: 'Mateo Rojas',
     role: 'Tech Recruiter & Estratega',
     badge: 'Estratega Tech',
-    accent: 'emerald',
     avatarBg: 'from-emerald-500 to-teal-700',
-    initials: 'MR',
     emoji: '🎯',
     bio: 'Sabe exactamente qué filtran los equipos de contratación y qué habilidades te suben el techo salarial.',
     quote: 'No necesitas saberlo todo; necesitas demostrar criterio bajo presión.',
@@ -52,9 +51,7 @@ const MENTORS = [
     name: 'Elena K.',
     role: 'Coach de Inglés Técnico',
     badge: 'Comunicación Global',
-    accent: 'violet',
     avatarBg: 'from-violet-500 to-purple-700',
-    initials: 'EK',
     emoji: '🌐',
     bio: 'Prepara perfiles técnicos para entrevistas remotas, documentación oficial y negociación en inglés.',
     quote: 'El inglés técnico multiplica tu mercado laboral sin que aprendas otro framework.',
@@ -64,9 +61,7 @@ const MENTORS = [
     name: 'Tomás Méndez',
     role: 'Ingeniero OT / Electrónica',
     badge: 'Campo & Control',
-    accent: 'amber',
     avatarBg: 'from-amber-500 to-orange-700',
-    initials: 'TM',
     emoji: '⚡',
     bio: 'Puente entre el mundo físico (tableros, PLC, telemetría) y las redes IT modernas.',
     quote: 'Cuando un sensor falla en planta, ningún tutorial de YouTube te salva: manda el multímetro.',
@@ -114,66 +109,151 @@ const COMPLEMENT_SUGGESTIONS = [
   { id: 'storytelling', label: 'Explicar incidentes sin jerga (Feynman)', why: 'Clave para ascender a Senior/Lead' },
 ];
 
-const CHECKPOINTS = [
+// NUEVO: Ruta estructurada por Unidades y Micro-Lecciones (Teoría -> Práctica -> Cofre)
+const UNITS = [
   {
-    id: 'cp1',
-    title: 'Soporte TI & Diagnóstico Base',
-    role: 'Checkpoint 1',
-    status: 'active',
-    cert: 'CompTIA A+ / Base Linux',
-    progress: 68,
+    id: 'u1',
+    number: 'UNIDAD 1',
+    title: 'Fundamentos de Redes',
+    subtitle: 'Checkpoint: Soporte TI Base · CompTIA A+',
+    color: 'from-emerald-600 to-teal-700',
+    accent: 'emerald',
     mentorId: 'mateo',
-    caseTitle: 'Caso Real: La impresora y la red fantasma',
-    caseSummary:
-      'Una sucursal pierde acceso al sistema interno después de un reinicio eléctrico. El switch responde a ping, pero nadie resuelve nombres de dominio.',
-    question: '¿Qué verificas primero para aislar la falla en menos de 2 minutos?',
-    options: [
-      'Formatear el equipo del gerente para descartar virus.',
-      'Comprobar resolución DNS (dig/nslookup) y gateway por defecto.',
-      'Cambiar el cable de red de todos los computadores al azar.',
+    lessons: [
+      {
+        id: 'u1-l1',
+        type: 'lesson',
+        title: '¿Qué es una IP y un Gateway?',
+        offset: 'center',
+        xp: 25,
+        learn: {
+          heading: 'La dirección y la puerta de salida',
+          body: 'Cada equipo en una red tiene una dirección IP (como la numeración de una casa en tu calle). Cuando quiere hablar con alguien fuera de su red local (como Google), le manda el paquete al Gateway (la puerta de salida, normalmente tu router).',
+          example: 'IP local: 192.168.1.50  →  Gateway: 192.168.1.1  →  Internet',
+        },
+        quiz: {
+          question: 'Si tu PC tiene IP local pero no tiene configurado el Gateway, ¿qué pasa?',
+          options: [
+            'Se apaga la tarjeta de red automáticamente.',
+            'Puedes ver equipos de tu red local, pero no salir a Internet.',
+            'Navegas al doble de velocidad porque te saltas el router.',
+          ],
+          correct: 1,
+        },
+      },
+      {
+        id: 'u1-l2',
+        type: 'lesson',
+        title: 'DNS: La agenda de Internet',
+        offset: 'left',
+        xp: 25,
+        learn: {
+          heading: 'Nombres para humanos, números para máquinas',
+          body: 'Los computadores solo entienden direcciones IP (números). El DNS (Domain Name System) traduce nombres fáciles de recordar como "github.com" a su IP real. Si el DNS falla, el internet parece "caído" aunque sí haya conexión.',
+          example: 'Tú escribes: google.com  →  DNS responde: 142.250.190.46',
+        },
+        quiz: {
+          question: 'Un usuario hace ping a 8.8.8.8 y responde, pero el navegador no abre páginas. ¿Qué está fallando?',
+          options: [
+            'El cable de red está desconectado.',
+            'La resolución DNS.',
+            'La fuente de poder del PC.',
+          ],
+          correct: 1,
+        },
+      },
+      {
+        id: 'u1-l3',
+        type: 'lesson',
+        title: 'Puertos esenciales (TCP/UDP)',
+        offset: 'right',
+        xp: 30,
+        learn: {
+          heading: 'La IP es el edificio; el puerto es el departamento',
+          body: 'Un solo servidor puede correr varios servicios a la vez. Los puertos separan cada tráfico: el 22 es para SSH (terminal remota), el 80 es HTTP (web sin cifrar) y el 443 es HTTPS (web cifrada).',
+          example: 'SSH → 22/TCP  |  HTTP → 80/TCP  |  HTTPS → 443/TCP',
+        },
+        quiz: {
+          question: '¿Qué puerto debes abrir si necesitas conectarte por terminal segura (SSH) a un servidor Linux?',
+          options: ['Puerto 22', 'Puerto 80', 'Puerto 443'],
+          correct: 0,
+        },
+      },
+      {
+        id: 'u1-chest',
+        type: 'chest',
+        title: 'Caso Real: La red fantasma',
+        offset: 'center',
+        xp: 60,
+        learn: {
+          heading: 'Desafío de Unidad 1',
+          body: 'Una sucursal pierde acceso al sistema interno después de un corte eléctrico. El switch responde a ping, pero nadie logra abrir las páginas por su nombre.',
+          example: 'Objetivo: Aislar la falla en menos de 2 minutos.',
+        },
+        quiz: {
+          question: 'Aplicando lo que aprendiste en esta unidad, ¿qué compruebas primero?',
+          options: [
+            'Formatear los computadores de la oficina.',
+            'Probar resolución DNS (dig/nslookup) y verificar que el Gateway responda.',
+            'Cambiar todos los cables de red al azar.',
+          ],
+          correct: 1,
+        },
+      },
     ],
-    correct: 1,
-    xp: 50,
   },
   {
-    id: 'cp2',
-    title: 'Administrador de Sistemas',
-    role: 'Checkpoint 2',
-    status: 'active',
-    cert: 'Cisco CCNA (200-301)',
-    progress: 42,
+    id: 'u2',
+    number: 'UNIDAD 2',
+    title: 'Linux & Diagnóstico Real',
+    subtitle: 'Checkpoint: SysAdmin Junior · Cisco CCNA',
+    color: 'from-cyan-600 to-blue-700',
+    accent: 'cyan',
     mentorId: 'sofia',
-    caseTitle: 'Caso Histórico: Caída BGP / DNS global (2021)',
-    caseSummary:
-      'Un cambio de configuración dejó inaccesibles los servidores autoritativos y rompió incluso las herramientas internas de acceso remoto.',
-    question: '¿Qué lección arquitectónica evita quedarte fuera de tu propia infraestructura?',
-    options: [
-      'No hacer nunca cambios en producción.',
-      'Tener acceso Out-of-Band (OOB) y backups offline fuera de la misma red.',
-      'Guardar todas las contraseñas en un archivo de texto local.',
+    lessons: [
+      {
+        id: 'u2-l1',
+        type: 'lesson',
+        title: 'Logs: Leer antes de adivinar',
+        offset: 'left',
+        xp: 30,
+        learn: {
+          heading: 'La regla de oro en Linux',
+          body: 'En lugar de reiniciar servicios a ciegas, siempre lee los registros (logs). En sistemas modernos con systemd usas "journalctl" para ver qué pasó exactamente antes de que un servicio fallara.',
+          example: 'journalctl -u nginx -n 50  (últimas 50 líneas de nginx)',
+        },
+        quiz: {
+          question: '¿Qué haces primero cuando un servicio web se detiene inesperadamente en Linux?',
+          options: [
+            'Revisar los logs del servicio con journalctl.',
+            'Reinstalar todo el sistema operativo.',
+            'Aumentar el brillo de la pantalla.',
+          ],
+          correct: 0,
+        },
+      },
+      {
+        id: 'u2-chest',
+        type: 'chest',
+        title: 'Caso Histórico: Caída DNS 2021',
+        offset: 'center',
+        xp: 80,
+        learn: {
+          heading: 'Incidente real a escala global',
+          body: 'En 2021, un cambio de configuración rompió las rutas BGP de un gigante tecnológico, dejando inaccesibles incluso las herramientas internas para arreglarlo de forma remota.',
+          example: 'Lección clave de arquitectura SRE.',
+        },
+        quiz: {
+          question: '¿Qué práctica evita quedar totalmente fuera de tu propia infraestructura?',
+          options: [
+            'No volver a hacer cambios nunca.',
+            'Contar con acceso Out-of-Band (OOB) y backups offline.',
+            'Guardar las claves en un archivo de texto sin respaldo.',
+          ],
+          correct: 1,
+        },
+      },
     ],
-    correct: 1,
-    xp: 75,
-  },
-  {
-    id: 'cp3',
-    title: 'SRE & Observabilidad',
-    role: 'Checkpoint 3',
-    status: 'locked',
-    cert: 'LFCS / Prometheus & Grafana',
-    progress: 15,
-    mentorId: 'sofia',
-    caseTitle: 'Caso Probable: Latencia fantasma a las 3 AM',
-    caseSummary:
-      'La CPU del servidor está al 20%, pero los usuarios reportan timeouts constantes en la API de pagos.',
-    question: '¿Cuál es el cuello de botella más probable si la CPU está baja?',
-    options: [
-      'Falta de color en el dashboard de Grafana.',
-      'Saturación de I/O de disco, pool de conexiones a DB o DNS lento.',
-      'El navegador del usuario está en modo oscuro.',
-    ],
-    correct: 1,
-    xp: 100,
   },
 ];
 
@@ -183,33 +263,23 @@ const DAILY_STIMULI = [
     type: 'Active Recall',
     mentorId: 'sofia',
     badgeColor: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30',
-    prompt: 'Sin mirar documentación: ¿qué puerto usa HTTPS por defecto y cuál usa SSH?',
+    prompt: 'Sin mirar apuntes: ¿qué puerto usa HTTPS por defecto y cuál usa SSH?',
     hint: 'Uno cifra tráfico web; el otro abre tu terminal remota.',
     answer: 'HTTPS usa el puerto 443/TCP y SSH usa el puerto 22/TCP.',
     xp: 25,
   },
   {
     id: 's2',
-    type: 'Troubleshooting',
-    mentorId: 'tomas',
-    badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
-    prompt: 'Un contenedor Docker reinicia en bucle (CrashLoop) apenas arranca. ¿Qué comando ejecutas primero?',
-    hint: 'Necesitas leer la última salida antes de que muera el proceso.',
-    answer: 'docker logs --tail 100 <nombre_contenedor> (o journalctl si es systemd).',
+    type: 'Método Feynman',
+    mentorId: 'mateo',
+    badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+    prompt: 'Explícale en una frase a alguien no técnico qué es un DNS.',
+    hint: 'Piensa en la agenda de contactos de tu teléfono.',
+    answer: 'Es la agenda de Internet: traduces un nombre fácil (google.com) a su número de teléfono real (dirección IP).',
     xp: 30,
   },
   {
     id: 's3',
-    type: 'Método Feynman',
-    mentorId: 'mateo',
-    badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
-    prompt: 'Explícale en una frase a alguien no técnico qué es un Reverse Proxy.',
-    hint: 'Piensa en un recepcionista de hotel o edificio.',
-    answer: 'Es un recepcionista que recibe todas las visitas en la puerta y las dirige al departamento correcto sin exponer las oficinas internas.',
-    xp: 35,
-  },
-  {
-    id: 's4',
     type: 'Boost de Idioma',
     mentorId: 'elena',
     badgeColor: 'bg-violet-500/20 text-violet-300 border-violet-500/30',
@@ -220,10 +290,10 @@ const DAILY_STIMULI = [
   },
 ];
 
-const STORAGE_KEY = 'ricecup_mobile_v1';
+const STORAGE_KEY = 'ricecup_mobile_v2';
 
 export default function App() {
-  const [saved, setSaved] = useState(() => {
+  const [saved] = useState(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       return raw ? JSON.parse(raw) : null;
@@ -234,9 +304,9 @@ export default function App() {
 
   const [onboarded, setOnboarded] = useState(saved?.onboarded ?? false);
   const [tab, setTab] = useState('route');
-  const [xp, setXp] = useState(saved?.xp ?? 120);
-  const [streak, setStreak] = useState(saved?.streak ?? 4);
-  const [completedCases, setCompletedCases] = useState(saved?.completedCases ?? []);
+  const [xp, setXp] = useState(saved?.xp ?? 50);
+  const [streak, setStreak] = useState(saved?.streak ?? 3);
+  const [completedLessons, setCompletedLessons] = useState(saved?.completedLessons ?? []);
   const [completedStimuli, setCompletedStimuli] = useState(saved?.completedStimuli ?? []);
   const [affinity, setAffinity] = useState(
     saved?.affinity ?? { sofia: 35, mateo: 25, elena: 20, tomas: 15 }
@@ -251,11 +321,19 @@ export default function App() {
   const [customItems, setCustomItems] = useState([]);
   const [complements, setComplements] = useState(['english']);
 
-  // UI modals / interaction
-  const [activeCase, setActiveCase] = useState(null);
-  const [caseAnswer, setCaseAnswer] = useState(null);
+  // Active Lesson Runner (2 phases: 'learn' -> 'quiz')
+  const [activeLesson, setActiveLesson] = useState(null);
+  const [lessonPhase, setLessonPhase] = useState('learn');
+  const [pickedAnswer, setPickedAnswer] = useState(null);
+
+  // Daily stimulus state
   const [stimulusIdx, setStimulusIdx] = useState(0);
   const [showAnswer, setShowAnswer] = useState(false);
+
+  // Flatten lesson IDs in order for progressive unlocking
+  const allLessonIds = UNITS.flatMap((u) => u.lessons.map((l) => l.id));
+  const totalLessons = allLessonIds.length;
+  const overallProgress = Math.round((completedLessons.length / totalLessons) * 100);
 
   useEffect(() => {
     try {
@@ -265,7 +343,7 @@ export default function App() {
           onboarded,
           xp,
           streak,
-          completedCases,
+          completedLessons,
           completedStimuli,
           affinity,
           selectedOpts,
@@ -275,14 +353,14 @@ export default function App() {
     } catch {
       // ignore storage errors
     }
-  }, [onboarded, xp, streak, completedCases, completedStimuli, affinity, selectedOpts, discardedOpts]);
+  }, [onboarded, xp, streak, completedLessons, completedStimuli, affinity, selectedOpts, discardedOpts]);
 
   const gainXp = (amount, mentorId) => {
     setXp((prev) => prev + amount);
     if (mentorId) {
       setAffinity((prev) => ({
         ...prev,
-        [mentorId]: Math.min(100, (prev[mentorId] ?? 10) + 8),
+        [mentorId]: Math.min(100, (prev[mentorId] ?? 10) + 10),
       }));
     }
   };
@@ -297,11 +375,17 @@ export default function App() {
     setCustomItems([]);
     setXp(0);
     setStreak(1);
-    setCompletedCases([]);
+    setCompletedLessons([]);
     setCompletedStimuli([]);
   };
 
   const getMentor = (id) => MENTORS.find((m) => m.id === id) || MENTORS[0];
+
+  const isLessonUnlocked = (lessonId) => {
+    const idx = allLessonIds.indexOf(lessonId);
+    if (idx <= 0) return true;
+    return completedLessons.includes(allLessonIds[idx - 1]);
+  };
 
   // --- ONBOARDING VIEW ---
   if (!onboarded) {
@@ -310,31 +394,9 @@ export default function App() {
     const visibleOptions = pool.filter((o) => !discardedOpts.includes(o.id));
     const hiddenOptions = pool.filter((o) => discardedOpts.includes(o.id));
 
-    const toggleSelect = (id) => {
-      setSelectedOpts((prev) =>
-        prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-      );
-    };
-
-    const discardOption = (id) => {
-      setSelectedOpts((prev) => prev.filter((x) => x !== id));
-      setDiscardedOpts((prev) => (prev.includes(id) ? prev : [...prev, id]));
-    };
-
-    const restoreOption = (id) => {
-      setDiscardedOpts((prev) => prev.filter((x) => x !== id));
-    };
-
-    const addCustom = () => {
-      if (!customNote.trim()) return;
-      setCustomItems((prev) => [...prev, customNote.trim()]);
-      setCustomNote('');
-    };
-
     return (
       <div className="min-h-screen bg-zinc-950 text-zinc-100 flex items-center justify-center p-0 sm:p-4">
         <div className="w-full max-w-md min-h-screen sm:min-h-[760px] bg-zinc-950 sm:border sm:border-zinc-800 sm:rounded-[2.5rem] flex flex-col overflow-hidden shadow-2xl">
-          {/* Top bar */}
           <div className="px-5 pt-6 pb-3 flex items-center justify-between border-b border-zinc-900">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center text-zinc-950 font-black text-sm">
@@ -353,7 +415,6 @@ export default function App() {
               <p className="text-xs text-zinc-400 mt-1">{step.subtitle}</p>
             </div>
 
-            {/* Options */}
             <div className="space-y-2.5">
               {visibleOptions.map((opt) => {
                 const isSelected = selectedOpts.includes(opt.id);
@@ -367,7 +428,11 @@ export default function App() {
                     }`}
                   >
                     <button
-                      onClick={() => toggleSelect(opt.id)}
+                      onClick={() =>
+                        setSelectedOpts((p) =>
+                          p.includes(opt.id) ? p.filter((x) => x !== opt.id) : [...p, opt.id]
+                        )
+                      }
                       className="flex-1 text-left"
                     >
                       <span className="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
@@ -377,20 +442,25 @@ export default function App() {
                     </button>
                     <div className="flex items-center gap-1.5">
                       <button
-                        onClick={() => toggleSelect(opt.id)}
+                        onClick={() =>
+                          setSelectedOpts((p) =>
+                            p.includes(opt.id) ? p.filter((x) => x !== opt.id) : [...p, opt.id]
+                          )
+                        }
                         className={`p-2 rounded-xl border ${
                           isSelected
                             ? 'bg-emerald-500 text-zinc-950 border-emerald-400'
                             : 'bg-zinc-950 text-zinc-400 border-zinc-800'
                         }`}
-                        title="Elegir"
                       >
                         <CheckCircle2 size={16} />
                       </button>
                       <button
-                        onClick={() => discardOption(opt.id)}
+                        onClick={() => {
+                          setSelectedOpts((p) => p.filter((x) => x !== opt.id));
+                          setDiscardedOpts((p) => (p.includes(opt.id) ? p : [...p, opt.id]));
+                        }}
                         className="p-2 rounded-xl bg-zinc-950 text-zinc-500 hover:text-rose-400 border border-zinc-800"
-                        title="Descartar opción"
                       >
                         <Trash2 size={16} />
                       </button>
@@ -400,15 +470,13 @@ export default function App() {
               })}
             </div>
 
-            {/* Actions: Fresh options & restore */}
             <div className="flex flex-wrap gap-2">
               {!useAltPool[step.id] && (
                 <button
                   onClick={() => setUseAltPool((prev) => ({ ...prev, [step.id]: true }))}
                   className="text-xs px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-cyan-300 flex items-center gap-1.5"
                 >
-                  <RefreshCw size={13} />
-                  Dame otras alternativas
+                  <RefreshCw size={13} /> Dame otras alternativas
                 </button>
               )}
               {hiddenOptions.length > 0 && (
@@ -420,8 +488,8 @@ export default function App() {
                     {hiddenOptions.map((h) => (
                       <button
                         key={h.id}
-                        onClick={() => restoreOption(h.id)}
-                        className="text-xs px-2.5 py-1 rounded-lg bg-zinc-950 border border-zinc-700 text-zinc-300 hover:border-emerald-500"
+                        onClick={() => setDiscardedOpts((p) => p.filter((x) => x !== h.id))}
+                        className="text-xs px-2.5 py-1 rounded-lg bg-zinc-950 border border-zinc-700 text-zinc-300"
                       >
                         + {h.label}
                       </button>
@@ -431,7 +499,6 @@ export default function App() {
               )}
             </div>
 
-            {/* Free input */}
             <div className="space-y-2 pt-2 border-t border-zinc-900">
               <label className="text-xs text-zinc-400 block">
                 ¿Hay algo más que quieras añadir por tu cuenta?
@@ -440,13 +507,22 @@ export default function App() {
                 <input
                   value={customNote}
                   onChange={(e) => setCustomNote(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && addCustom()}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && customNote.trim()) {
+                      setCustomItems((p) => [...p, customNote.trim()]);
+                      setCustomNote('');
+                    }
+                  }}
                   placeholder="Ej. Automatización, Go, Linux..."
                   className="flex-1 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm outline-none focus:border-cyan-500"
                 />
                 <button
-                  onClick={addCustom}
-                  className="px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100"
+                  onClick={() => {
+                    if (!customNote.trim()) return;
+                    setCustomItems((p) => [...p, customNote.trim()]);
+                    setCustomNote('');
+                  }}
+                  className="px-3 rounded-xl bg-zinc-800 text-zinc-100"
                 >
                   <Plus size={18} />
                 </button>
@@ -465,7 +541,6 @@ export default function App() {
               )}
             </div>
 
-            {/* Complementary AI suggestions */}
             {stepIdx === ONBOARDING_STEPS.length - 1 && (
               <div className="space-y-2 pt-2 border-t border-zinc-900">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-300">
@@ -478,10 +553,8 @@ export default function App() {
                       <button
                         key={c.id}
                         onClick={() =>
-                          setComplements((prev) =>
-                            prev.includes(c.id)
-                              ? prev.filter((x) => x !== c.id)
-                              : [...prev, c.id]
+                          setComplements((p) =>
+                            p.includes(c.id) ? p.filter((x) => x !== c.id) : [...p, c.id]
                           )
                         }
                         className={`w-full text-left p-3 rounded-2xl border transition ${
@@ -500,12 +573,11 @@ export default function App() {
             )}
           </div>
 
-          {/* Footer CTA */}
           <div className="p-4 border-t border-zinc-900 bg-zinc-950/95">
             {stepIdx < ONBOARDING_STEPS.length - 1 ? (
               <button
                 onClick={() => setStepIdx((s) => s + 1)}
-                className="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm flex items-center justify-center gap-2"
+                className="w-full py-3.5 rounded-2xl bg-emerald-500 text-zinc-950 font-bold text-sm flex items-center justify-center gap-2"
               >
                 Siguiente paso <ChevronRight size={18} />
               </button>
@@ -538,7 +610,9 @@ export default function App() {
             </div>
             <div>
               <div className="font-bold text-sm leading-none">RiceCup</div>
-              <div className="text-[10px] text-zinc-500 mt-0.5">Ruta Adaptativa</div>
+              <div className="text-[10px] text-zinc-400 mt-0.5">
+                Avance global: {overallProgress}%
+              </div>
             </div>
           </div>
 
@@ -553,101 +627,116 @@ export default function App() {
         </header>
 
         {/* Scrollable Content */}
-        <main className="flex-1 overflow-y-auto px-4 py-4 pb-24 space-y-4">
-          {/* TAB: RUTA */}
+        <main className="flex-1 overflow-y-auto px-4 py-4 pb-24 space-y-6">
+          {/* TAB: RUTA ESTILO DUOLINGO */}
           {tab === 'route' && (
             <>
-              <div className="p-4 rounded-2xl bg-gradient-to-br from-zinc-900 to-zinc-950 border border-zinc-800">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] uppercase tracking-wider text-emerald-400 font-semibold">
-                    Tu Ruta Activa
-                  </span>
-                  <button
-                    onClick={resetProgress}
-                    className="text-[11px] text-zinc-500 hover:text-zinc-300"
-                  >
-                    Recalibrar
-                  </button>
-                </div>
-                <h2 className="text-lg font-bold mt-1">
-                  Soporte TI → SysAdmin → SRE
-                </h2>
-                <p className="text-xs text-zinc-400 mt-1">
-                  Cada checkpoint desbloquea casos reales/históricos y mide tu preparación para certificaciones.
-                </p>
+              <div className="flex items-center justify-between px-1">
+                <span className="text-xs text-zinc-400">
+                  {completedLessons.length} de {totalLessons} lecciones completadas
+                </span>
+                <button
+                  onClick={resetProgress}
+                  className="text-[11px] text-zinc-500 hover:text-zinc-300"
+                >
+                  Recalibrar
+                </button>
               </div>
 
-              <div className="space-y-3 relative">
-                {CHECKPOINTS.map((cp, idx) => {
-                  const m = getMentor(cp.mentorId);
-                  const isDone = completedCases.includes(cp.id);
-                  return (
+              {UNITS.map((unit) => {
+                const unitDoneCount = unit.lessons.filter((l) =>
+                  completedLessons.includes(l.id)
+                ).length;
+                const unitPercent = Math.round((unitDoneCount / unit.lessons.length) * 100);
+                const mentor = getMentor(unit.mentorId);
+
+                return (
+                  <section key={unit.id} className="space-y-5">
+                    {/* Banner de Unidad */}
                     <div
-                      key={cp.id}
-                      className={`p-4 rounded-2xl border transition ${
-                        cp.status === 'locked'
-                          ? 'bg-zinc-900/40 border-zinc-800/80 opacity-80'
-                          : 'bg-zinc-900/80 border-zinc-800'
-                      }`}
+                      className={`p-4 rounded-2xl bg-gradient-to-r ${unit.color} shadow-lg flex items-center justify-between gap-3`}
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300">
-                              {cp.role}
-                            </span>
-                            {isDone && (
-                              <span className="text-[10px] font-bold text-emerald-400 flex items-center gap-0.5">
-                                <CheckCircle2 size={11} /> Caso superado
-                              </span>
-                            )}
-                          </div>
-                          <h3 className="font-bold text-base mt-1.5">{cp.title}</h3>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-[10px] font-black tracking-widest uppercase text-white/80">
+                          {unit.number} · {unitPercent}%
                         </div>
-                        <div
-                          className={`w-9 h-9 rounded-full bg-gradient-to-br ${m.avatarBg} flex items-center justify-center text-xs font-bold shrink-0`}
-                        >
-                          {m.emoji}
+                        <h2 className="text-lg font-extrabold text-white leading-tight mt-0.5">
+                          {unit.title}
+                        </h2>
+                        <div className="text-[11px] text-white/80 mt-0.5 truncate">
+                          {unit.subtitle}
                         </div>
                       </div>
-
-                      {/* Cert readiness */}
-                      <div className="mt-3">
-                        <div className="flex items-center justify-between text-[11px] mb-1">
-                          <span className="text-zinc-400 flex items-center gap-1">
-                            <Award size={12} className="text-amber-400" /> {cp.cert}
-                          </span>
-                          <span className="font-bold text-zinc-200">{cp.progress}%</span>
-                        </div>
-                        <div className="w-full h-2 rounded-full bg-zinc-950 overflow-hidden">
-                          <div
-                            className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-cyan-400"
-                            style={{ width: `${cp.progress}%` }}
-                          />
-                        </div>
+                      <div className="w-11 h-11 rounded-2xl bg-black/20 flex items-center justify-center text-2xl shrink-0">
+                        {mentor.emoji}
                       </div>
-
-                      {/* Real case trigger */}
-                      <button
-                        onClick={() => {
-                          setActiveCase(cp);
-                          setCaseAnswer(null);
-                        }}
-                        className="mt-3.5 w-full py-2.5 px-3 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-xs font-semibold flex items-center justify-between"
-                      >
-                        <span className="flex items-center gap-2 text-amber-300">
-                          <ShieldAlert size={14} /> {cp.caseTitle}
-                        </span>
-                        <span className="text-zinc-400">+{cp.xp} XP</span>
-                      </button>
                     </div>
-                  );
-                })}
-              </div>
+
+                    {/* Camino serpenteante de nodos */}
+                    <div className="flex flex-col items-center space-y-6 py-2">
+                      {unit.lessons.map((lesson) => {
+                        const isDone = completedLessons.includes(lesson.id);
+                        const unlocked = isLessonUnlocked(lesson.id);
+                        const isActive = unlocked && !isDone;
+                        const isChest = lesson.type === 'chest';
+
+                        const offsetClass =
+                          lesson.offset === 'left'
+                            ? '-translate-x-12'
+                            : lesson.offset === 'right'
+                            ? 'translate-x-12'
+                            : 'translate-x-0';
+
+                        return (
+                          <div
+                            key={lesson.id}
+                            className={`flex flex-col items-center transition ${offsetClass}`}
+                          >
+                            <button
+                              disabled={!unlocked}
+                              onClick={() => {
+                                setActiveLesson({ ...lesson, mentorId: unit.mentorId });
+                                setLessonPhase('learn');
+                                setPickedAnswer(null);
+                              }}
+                              className={`relative w-16 h-16 rounded-full flex items-center justify-center border-b-4 transition active:translate-y-1 ${
+                                isDone
+                                  ? 'bg-emerald-500 border-emerald-700 text-zinc-950'
+                                  : isActive
+                                  ? isChest
+                                    ? 'bg-amber-400 border-amber-600 text-zinc-950 ring-4 ring-amber-400/30'
+                                    : 'bg-cyan-400 border-cyan-600 text-zinc-950 ring-4 ring-cyan-400/30'
+                                  : 'bg-zinc-800 border-zinc-900 text-zinc-500 cursor-not-allowed'
+                              }`}
+                            >
+                              {isChest ? (
+                                <Gift size={26} />
+                              ) : isDone ? (
+                                <Star size={26} fill="currentColor" />
+                              ) : unlocked ? (
+                                <BookOpen size={24} />
+                              ) : (
+                                <Lock size={22} />
+                              )}
+                            </button>
+                            <span
+                              className={`mt-2 text-[11px] font-semibold text-center max-w-[140px] leading-tight ${
+                                unlocked ? 'text-zinc-200' : 'text-zinc-500'
+                              }`}
+                            >
+                              {lesson.title}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
+                );
+              })}
             </>
           )}
 
-          {/* TAB: SESIÓN DIARIA */}
+          {/* TAB: REPASO RÁPIDO (SESIÓN) */}
           {tab === 'practice' && (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
@@ -687,7 +776,7 @@ export default function App() {
                 ) : (
                   <button
                     onClick={() => setShowAnswer(true)}
-                    className="w-full py-3 rounded-2xl bg-zinc-800 hover:bg-zinc-700 font-semibold text-sm"
+                    className="w-full py-3 rounded-2xl bg-zinc-800 font-semibold text-sm"
                   >
                     Mostrar respuesta
                   </button>
@@ -713,7 +802,7 @@ export default function App() {
                         setShowAnswer(false);
                         setStimulusIdx((i) => (i + 1) % DAILY_STIMULI.length);
                       }}
-                      className="py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold"
+                      className="py-3 rounded-2xl bg-emerald-500 text-zinc-950 text-xs font-bold"
                     >
                       Lo dominé (+{currentStimulus.xp} XP)
                     </button>
@@ -774,7 +863,7 @@ export default function App() {
             </div>
           )}
 
-          {/* TAB: CO-PILOTO IA */}
+          {/* TAB: IA */}
           {tab === 'ai' && (
             <div className="space-y-3">
               <div className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800">
@@ -811,7 +900,7 @@ export default function App() {
                   </p>
                   <button
                     onClick={() => navigator.clipboard?.writeText(p.text)}
-                    className="w-full py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold"
+                    className="w-full py-2 rounded-xl bg-zinc-800 text-xs font-semibold"
                   >
                     Copiar prompt
                   </button>
@@ -821,64 +910,106 @@ export default function App() {
           )}
         </main>
 
-        {/* Active Case Modal */}
-        {activeCase && (
-          <div className="absolute inset-0 bg-zinc-950/95 backdrop-blur-sm z-30 flex flex-col p-5">
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
-                <ShieldAlert size={15} /> Desafío Real
-              </span>
+        {/* MODAL DE LECCIÓN EN 2 FASES: APRENDE -> PRACTICA */}
+        {activeLesson && (
+          <div className="absolute inset-0 bg-zinc-950 z-30 flex flex-col p-5">
+            <div className="flex items-center gap-3 mb-5">
               <button
-                onClick={() => setActiveCase(null)}
+                onClick={() => setActiveLesson(null)}
                 className="p-1.5 rounded-xl bg-zinc-900 text-zinc-400"
               >
-                <XCircle size={18} />
+                <XCircle size={20} />
               </button>
-            </div>
-            <div className="flex-1 overflow-y-auto space-y-4">
-              <h2 className="text-xl font-bold">{activeCase.caseTitle}</h2>
-              <p className="text-sm text-zinc-300 leading-relaxed bg-zinc-900 p-4 rounded-2xl border border-zinc-800">
-                {activeCase.caseSummary}
-              </p>
-              <p className="text-sm font-semibold">{activeCase.question}</p>
-              <div className="space-y-2.5">
-                {activeCase.options.map((opt, idx) => {
-                  const isPicked = caseAnswer === idx;
-                  const isRight = idx === activeCase.correct;
-                  let style = 'bg-zinc-900 border-zinc-800 text-zinc-200';
-                  if (caseAnswer !== null) {
-                    if (isRight) style = 'bg-emerald-500/20 border-emerald-500 text-emerald-200';
-                    else if (isPicked) style = 'bg-rose-500/20 border-rose-500 text-rose-200';
-                  }
-                  return (
-                    <button
-                      key={idx}
-                      disabled={caseAnswer !== null}
-                      onClick={() => {
-                        setCaseAnswer(idx);
-                        if (idx === activeCase.correct && !completedCases.includes(activeCase.id)) {
-                          setCompletedCases((p) => [...p, activeCase.id]);
-                          gainXp(activeCase.xp, activeCase.mentorId);
-                        }
-                      }}
-                      className={`w-full text-left p-3.5 rounded-2xl border text-sm transition ${style}`}
-                    >
-                      {opt}
-                    </button>
-                  );
-                })}
+              <div className="flex-1 h-2.5 rounded-full bg-zinc-900 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-emerald-400 transition-all duration-300"
+                  style={{ width: lessonPhase === 'learn' ? '50%' : '100%' }}
+                />
               </div>
-              {caseAnswer !== null && (
-                <button
-                  onClick={() => setActiveCase(null)}
-                  className="w-full py-3.5 rounded-2xl bg-emerald-500 text-zinc-950 font-bold text-sm"
-                >
-                  {caseAnswer === activeCase.correct
-                    ? `¡Excelente! +${activeCase.xp} XP`
-                    : 'Entendido, volver a la ruta'}
-                </button>
-              )}
+              <span className="text-xs font-bold text-cyan-300">+{activeLesson.xp} XP</span>
             </div>
+
+            {lessonPhase === 'learn' ? (
+              <div className="flex-1 flex flex-col justify-between">
+                <div className="space-y-4">
+                  <div className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                    <Lightbulb size={13} /> Concepto Clave
+                  </div>
+                  <h2 className="text-2xl font-extrabold leading-tight">
+                    {activeLesson.learn.heading}
+                  </h2>
+                  <p className="text-sm text-zinc-300 leading-relaxed bg-zinc-900/80 p-4 rounded-2xl border border-zinc-800">
+                    {activeLesson.learn.body}
+                  </p>
+                  <div className="p-3.5 rounded-2xl bg-zinc-900 border border-emerald-500/30 font-mono text-xs text-emerald-300">
+                    {activeLesson.learn.example}
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => setLessonPhase('quiz')}
+                  className="w-full py-3.5 rounded-2xl bg-emerald-500 text-zinc-950 font-bold text-sm flex items-center justify-center gap-2"
+                >
+                  Entendido, probar mi conocimiento <ChevronRight size={18} />
+                </button>
+              </div>
+            ) : (
+              <div className="flex-1 flex flex-col justify-between">
+                <div className="space-y-4">
+                  <div className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                    <ShieldAlert size={13} /> Comprueba lo aprendido
+                  </div>
+                  <h2 className="text-lg font-bold leading-snug">
+                    {activeLesson.quiz.question}
+                  </h2>
+                  <div className="space-y-2.5">
+                    {activeLesson.quiz.options.map((opt, idx) => {
+                      const isPicked = pickedAnswer === idx;
+                      const isRight = idx === activeLesson.quiz.correct;
+                      let style = 'bg-zinc-900 border-zinc-800 text-zinc-200';
+                      if (pickedAnswer !== null) {
+                        if (isRight) style = 'bg-emerald-500/20 border-emerald-500 text-emerald-200';
+                        else if (isPicked) style = 'bg-rose-500/20 border-rose-500 text-rose-200';
+                      }
+                      return (
+                        <button
+                          key={idx}
+                          disabled={pickedAnswer !== null}
+                          onClick={() => {
+                            setPickedAnswer(idx);
+                            if (
+                              idx === activeLesson.quiz.correct &&
+                              !completedLessons.includes(activeLesson.id)
+                            ) {
+                              setCompletedLessons((p) => [...p, activeLesson.id]);
+                              gainXp(activeLesson.xp, activeLesson.mentorId);
+                            }
+                          }}
+                          className={`w-full text-left p-3.5 rounded-2xl border text-sm transition ${style}`}
+                        >
+                          {opt}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {pickedAnswer !== null && (
+                  <button
+                    onClick={() => setActiveLesson(null)}
+                    className={`w-full py-3.5 rounded-2xl font-bold text-sm ${
+                      pickedAnswer === activeLesson.quiz.correct
+                        ? 'bg-emerald-500 text-zinc-950'
+                        : 'bg-zinc-800 text-zinc-100'
+                    }`}
+                  >
+                    {pickedAnswer === activeLesson.quiz.correct
+                      ? `¡Excelente! Siguiente nodo desbloqueado (+${activeLesson.xp} XP)`
+                      : 'Volver al mapa para repasar'}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -886,7 +1017,7 @@ export default function App() {
         <nav className="absolute bottom-0 inset-x-0 bg-zinc-950/95 backdrop-blur border-t border-zinc-900 px-3 py-2 grid grid-cols-4 gap-1 z-20">
           {[
             { id: 'route', label: 'Ruta', icon: MapIcon },
-            { id: 'practice', label: 'Sesión', icon: Play },
+            { id: 'practice', label: 'Repaso', icon: Play },
             { id: 'mentors', label: 'Mentores', icon: Users },
             { id: 'ai', label: 'IA', icon: MessageSquare },
           ].map((item) => {
