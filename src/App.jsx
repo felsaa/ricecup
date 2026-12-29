@@ -498,31 +498,37 @@ export default function App() {
   return (
     <div className="h-dvh overflow-hidden bg-[#EDE6DA] text-[#3E362E] flex items-center justify-center p-0 sm:p-4">
       <div className="w-full max-w-md h-full sm:h-[760px] bg-[#F6F1E7] sm:border sm:border-[#DDD3C3] sm:rounded-[2.5rem] flex flex-col overflow-hidden shadow-xl relative">
-        {/* HEADER SUPERIOR HOGAREÑO */}
-        <header className="px-3.5 pt-3 pb-2.5 flex items-center justify-between border-b border-[#E6DDD0] bg-[#FFFCF7] shrink-0 gap-2">
-          <button onClick={() => setTab('home')} className="text-left min-w-0">
-            <div className="font-bold text-sm leading-none truncate text-[#3E362E]">
-              {data.wifeName || 'Hogar'}
-            </div>
-            <div className={`text-[10px] font-semibold mt-1 ${activeMood.color}`}>
-              {activeMood.label}
-            </div>
-          </button>
+        {/* HEADER SUPERIOR (oculto en Hogar para retrato full-bleed) */}
+        {tab !== 'home' && (
+          <header className="px-3.5 pt-3 pb-2.5 flex items-center justify-between border-b border-[#E6DDD0] bg-[#FFFCF7] shrink-0 gap-2">
+            <button onClick={() => setTab('home')} className="text-left min-w-0">
+              <div className="font-bold text-sm leading-none truncate text-[#3E362E]">
+                {data.wifeName || 'Hogar'}
+              </div>
+              <div className={`text-[10px] font-semibold mt-1 ${activeMood.color}`}>
+                {activeMood.label}
+              </div>
+            </button>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FAF2E6] border border-[#EAD8BE] text-[#9A6B2F] text-xs font-bold">
-              <Wallet size={11} /> ${data.home.funds}
+            <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FAF2E6] border border-[#EAD8BE] text-[#9A6B2F] text-xs font-bold">
+                <Wallet size={11} /> ${data.home.funds}
+              </div>
+              <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EEF4EE] border border-[#CFE0CF] text-[#4F6E52] text-xs font-bold">
+                <Shield size={11} /> {data.home.stats.security}%
+              </div>
+              <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FBF0EE] border border-[#EED2CD] text-[#B36255] text-xs font-bold">
+                <Heart size={11} /> {data.home.stats.affection}%
+              </div>
             </div>
-            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EEF4EE] border border-[#CFE0CF] text-[#4F6E52] text-xs font-bold">
-              <Shield size={11} /> {data.home.stats.security}%
-            </div>
-            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FBF0EE] border border-[#EED2CD] text-[#B36255] text-xs font-bold">
-              <Heart size={11} /> {data.home.stats.affection}%
-            </div>
-          </div>
-        </header>
+          </header>
+        )}
 
-        <main className="flex-1 overflow-y-auto px-4 py-3.5 space-y-5">
+        <main
+          className={`flex-1 overflow-y-auto ${
+            tab === 'home' ? 'px-0 pt-0 pb-4' : 'px-4 py-3.5 space-y-5'
+          }`}
+        >
           {tab === 'route' && (
             <>
               <div className="flex items-center justify-between px-1">
@@ -799,158 +805,167 @@ export default function App() {
             </div>
           )}
 
-          {/* PESTAÑA HOGAR */}
+          {/* PESTAÑA HOGAR (FULL-BLEED) */}
           {tab === 'home' && (
             <div className="space-y-4">
-              <div className={`p-3.5 rounded-3xl border ${activeMood.bg} ${activeMood.border} space-y-3 shadow-sm transition-colors duration-300`}>
+              <div
+                className={`overflow-hidden border-b ${activeMood.bg} ${activeMood.border} shadow-sm transition-colors duration-300`}
+              >
                 {!imgError && (
-                  <div className="w-full h-80 rounded-2xl overflow-hidden bg-[#E5DDD1] border border-[#DDD3C3]">
+                  <div className="relative w-full h-96 bg-[#E5DDD1]">
                     <img
                       src={activeMood.image}
                       alt={data.wifeName}
                       onError={() => setImgError(true)}
                       className="w-full h-full object-cover object-[50%_20%]"
                     />
+                    <div className="absolute top-3 right-3 flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FFFCF7]/90 backdrop-blur-sm border border-[#EAD8BE] text-[#9A6B2F] text-xs font-bold shadow-sm">
+                      <Wallet size={12} /> ${data.home.funds}
+                    </div>
                   </div>
                 )}
 
-                <div className="flex items-center justify-between px-1">
-                  <h2 className="text-lg font-extrabold text-[#3E362E]">{data.wifeName}</h2>
-                  <span className={`text-[11px] font-bold ${activeMood.color}`}>
-                    {activeMood.label}
-                  </span>
-                </div>
+                <div className="p-4 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-lg font-extrabold text-[#3E362E]">{data.wifeName}</h2>
+                    <span className={`text-[11px] font-bold ${activeMood.color}`}>
+                      {activeMood.label}
+                    </span>
+                  </div>
 
-                <p className="text-xs text-[#4D4339] leading-relaxed italic px-1">
-                  {activeMood.line}
-                </p>
+                  <p className="text-xs text-[#4D4339] leading-relaxed italic">
+                    {activeMood.line}
+                  </p>
 
-                <div className="text-[11px] text-[#6B6054] bg-[#FFFCF7]/80 p-2.5 rounded-xl border border-[#E6DDD0]">
-                  {data.home.lastEvent}
+                  <div className="text-[11px] text-[#6B6054] bg-[#FFFCF7]/80 p-2.5 rounded-xl border border-[#E6DDD0]">
+                    {data.home.lastEvent}
+                  </div>
                 </div>
               </div>
 
-              <div
-                className={`p-3 rounded-2xl border flex items-center justify-between gap-2 shadow-sm ${
-                  rentDueDays <= 2
-                    ? 'bg-[#F9EDED] border-[#EACCCC] text-[#8F4343]'
-                    : 'bg-[#FFFCF7] border-[#E6DDD0] text-[#52483E]'
-                }`}
-              >
-                <div className="flex items-center gap-2 text-xs font-semibold">
-                  <CalendarDays size={15} />
-                  <span>
-                    {rentDueDays === 0
-                      ? 'Alquiler vencido — Seguridad en riesgo'
-                      : `Próximo pago de alquiler en ${rentDueDays} ${
-                          rentDueDays === 1 ? 'día' : 'días'
-                        }`}
-                  </span>
-                </div>
-                <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-lg bg-black/5">
-                  $45
-                </span>
-              </div>
-
-              <div className="p-3.5 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] grid grid-cols-2 gap-3 shadow-sm">
-                {[
-                  { label: 'Seguridad', val: data.home.stats.security, icon: Shield, color: 'bg-[#6F8F72]' },
-                  { label: 'Afecto', val: data.home.stats.affection, icon: Heart, color: 'bg-[#C97D6E]' },
-                  { label: 'Saciedad', val: data.home.stats.hunger, icon: Utensils, color: 'bg-[#D4A159]' },
-                  { label: 'Salud', val: data.home.stats.health, icon: Activity, color: 'bg-[#7A9C88]' },
-                ].map((bar) => {
-                  const Icon = bar.icon;
-                  return (
-                    <div key={bar.label} className="space-y-1">
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="flex items-center gap-1 text-[#52483E] font-semibold">
-                          <Icon size={12} /> {bar.label}
-                        </span>
-                        <span className="font-mono text-[#7A6F63]">{bar.val}%</span>
-                      </div>
-                      <div className="w-full h-1.5 rounded-full bg-[#EFE8DB] overflow-hidden">
-                        <div
-                          className={`h-full rounded-full ${bar.color} transition-all`}
-                          style={{ width: `${bar.val}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex items-center justify-between px-1">
-                  <span className="text-xs font-bold text-[#3E362E]">Cuidar del hogar</span>
-                  <span className="text-xs font-bold text-[#9A6B2F]">
-                    Fondos: ${data.home.funds}
+              <div className="px-4 space-y-4">
+                <div
+                  className={`p-3 rounded-2xl border flex items-center justify-between gap-2 shadow-sm ${
+                    rentDueDays <= 2
+                      ? 'bg-[#F9EDED] border-[#EACCCC] text-[#8F4343]'
+                      : 'bg-[#FFFCF7] border-[#E6DDD0] text-[#52483E]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 text-xs font-semibold">
+                    <CalendarDays size={15} />
+                    <span>
+                      {rentDueDays === 0
+                        ? 'Alquiler vencido — Seguridad en riesgo'
+                        : `Próximo pago de alquiler en ${rentDueDays} ${
+                            rentDueDays === 1 ? 'día' : 'días'
+                          }`}
+                    </span>
+                  </div>
+                  <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-lg bg-black/5">
+                    $45
                   </span>
                 </div>
 
-                {HOME_ITEMS.map((item) => {
-                  const owned = data.home.inventory[item.id] || 0;
-                  const canAfford = data.home.funds >= item.cost;
-                  return (
-                    <div
-                      key={item.id}
-                      className="p-3 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] flex items-center justify-between gap-3 shadow-sm"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="text-xs font-bold text-[#3E362E]">
-                          {item.name}{' '}
-                          {owned > 0 && (
-                            <span className="text-[#6F8F72] font-mono">x{owned}</span>
-                          )}
+                <div className="p-3.5 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] grid grid-cols-2 gap-3 shadow-sm">
+                  {[
+                    { label: 'Seguridad', val: data.home.stats.security, icon: Shield, color: 'bg-[#6F8F72]' },
+                    { label: 'Afecto', val: data.home.stats.affection, icon: Heart, color: 'bg-[#C97D6E]' },
+                    { label: 'Saciedad', val: data.home.stats.hunger, icon: Utensils, color: 'bg-[#D4A159]' },
+                    { label: 'Salud', val: data.home.stats.health, icon: Activity, color: 'bg-[#7A9C88]' },
+                  ].map((bar) => {
+                    const Icon = bar.icon;
+                    return (
+                      <div key={bar.label} className="space-y-1">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="flex items-center gap-1 text-[#52483E] font-semibold">
+                            <Icon size={12} /> {bar.label}
+                          </span>
+                          <span className="font-mono text-[#7A6F63]">{bar.val}%</span>
                         </div>
-                        <div className="text-[11px] text-[#7A6F63] mt-0.5">{item.desc}</div>
+                        <div className="w-full h-1.5 rounded-full bg-[#EFE8DB] overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${bar.color} transition-all`}
+                            style={{ width: `${bar.val}%` }}
+                          />
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {owned > 0 && (
-                          <button
-                            onClick={() => applyItemEffect(item, true)}
-                            className="px-2.5 py-1.5 rounded-xl bg-[#6F8F72] text-[#FFFCF7] text-[11px] font-bold"
-                          >
-                            Usar
-                          </button>
-                        )}
-                        <button
-                          disabled={!canAfford}
-                          onClick={() => applyItemEffect(item, false)}
-                          className="px-2.5 py-1.5 rounded-xl bg-[#C97D6E] disabled:bg-[#E6DDD0] disabled:text-[#9A8E82] text-[#FFFCF7] text-[11px] font-bold"
-                        >
-                          ${item.cost}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="space-y-2 pt-2 border-t border-[#E6DDD0]">
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    onClick={handleExportJson}
-                    className="py-2.5 rounded-xl bg-[#FFFCF7] border border-[#E6DDD0] text-[#52483E] text-xs font-semibold flex items-center justify-center gap-1.5"
-                  >
-                    <Download size={14} /> Exportar JSON
-                  </button>
-                  <button
-                    onClick={() => fileInputRef.current?.click()}
-                    className="py-2.5 rounded-xl bg-[#FFFCF7] border border-[#E6DDD0] text-[#52483E] text-xs font-semibold flex items-center justify-center gap-1.5"
-                  >
-                    <Upload size={14} /> Importar JSON
-                  </button>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="application/json"
-                    onChange={handleImportJson}
-                    className="hidden"
-                  />
+                    );
+                  })}
                 </div>
-                {importMsg && (
-                  <div className="text-center text-[11px] text-[#4F6E52]">{importMsg}</div>
-                )}
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between px-1">
+                    <span className="text-xs font-bold text-[#3E362E]">Cuidar del hogar</span>
+                    <span className="text-xs font-bold text-[#9A6B2F]">
+                      Fondos: ${data.home.funds}
+                    </span>
+                  </div>
+
+                  {HOME_ITEMS.map((item) => {
+                    const owned = data.home.inventory[item.id] || 0;
+                    const canAfford = data.home.funds >= item.cost;
+                    return (
+                      <div
+                        key={item.id}
+                        className="p-3 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] flex items-center justify-between gap-3 shadow-sm"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-bold text-[#3E362E]">
+                            {item.name}{' '}
+                            {owned > 0 && (
+                              <span className="text-[#6F8F72] font-mono">x{owned}</span>
+                            )}
+                          </div>
+                          <div className="text-[11px] text-[#7A6F63] mt-0.5">{item.desc}</div>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {owned > 0 && (
+                            <button
+                              onClick={() => applyItemEffect(item, true)}
+                              className="px-2.5 py-1.5 rounded-xl bg-[#6F8F72] text-[#FFFCF7] text-[11px] font-bold"
+                            >
+                              Usar
+                            </button>
+                          )}
+                          <button
+                            disabled={!canAfford}
+                            onClick={() => applyItemEffect(item, false)}
+                            className="px-2.5 py-1.5 rounded-xl bg-[#C97D6E] disabled:bg-[#E6DDD0] disabled:text-[#9A8E82] text-[#FFFCF7] text-[11px] font-bold"
+                          >
+                            ${item.cost}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="space-y-2 pt-2 border-t border-[#E6DDD0]">
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      onClick={handleExportJson}
+                      className="py-2.5 rounded-xl bg-[#FFFCF7] border border-[#E6DDD0] text-[#52483E] text-xs font-semibold flex items-center justify-center gap-1.5"
+                    >
+                      <Download size={14} /> Exportar JSON
+                    </button>
+                    <button
+                      onClick={() => fileInputRef.current?.click()}
+                      className="py-2.5 rounded-xl bg-[#FFFCF7] border border-[#E6DDD0] text-[#52483E] text-xs font-semibold flex items-center justify-center gap-1.5"
+                    >
+                      <Upload size={14} /> Importar JSON
+                    </button>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="application/json"
+                      onChange={handleImportJson}
+                      className="hidden"
+                    />
+                  </div>
+                  {importMsg && (
+                    <div className="text-center text-[11px] text-[#4F6E52]">{importMsg}</div>
+                  )}
+                </div>
               </div>
             </div>
           )}
