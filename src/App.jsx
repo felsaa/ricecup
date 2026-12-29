@@ -969,17 +969,17 @@ export default function App() {
             </div>
           )}
 
-          {/* PESTAÑA HOGAR CÁLIDA */}
+          {/* PESTAÑA HOGAR CÁLIDA — OPCIÓN 2 APLICADA */}
           {tab === 'home' && (
             <div className="space-y-4">
               <div className={`p-3.5 rounded-3xl border ${wifeMood.bg} ${wifeMood.border} space-y-3 shadow-sm`}>
                 {!imgError && (
-                  <div className="w-full h-56 rounded-2xl overflow-hidden bg-[#EAE2D6] border border-[#DDD3C3]">
+                  <div className="w-full h-80 rounded-2xl overflow-hidden bg-[#E5DDD1] border border-[#DDD3C3]">
                     <img
                       src={wifeMood.image}
                       alt={data.wifeName}
                       onError={() => setImgError(true)}
-                      className="w-full h-full object-cover object-top"
+                      className="w-full h-full object-cover object-[50%_20%]"
                     />
                   </div>
                 )}
