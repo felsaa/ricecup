@@ -32,7 +32,7 @@ import {
 import { MENTORS } from './data/mentors';
 import { DAILY_STIMULI } from './data/dailyStimuli';
 import { UNITS } from './data/curriculum';
-import { HOME_ITEMS, WIFE_STATES, getWifeMood, applyDailyDecay } from './data/companion';
+import { HOME_ITEMS, WIFE_STATES, getWifeMood, pickVariant, applyDailyDecay } from './data/companion';
 
 const STORAGE_KEY = 'ricecup_home_v6';
 
@@ -162,6 +162,7 @@ export default function App() {
   const [introIdx, setIntroIdx] = useState(0);
   const [importMsg, setImportMsg] = useState('');
   const [imgError, setImgError] = useState(false);
+  const [tapCount, setTapCount] = useState(0);
   const fileInputRef = useRef(null);
 
   // Reacción temporal al usar/comprar un objeto
@@ -201,7 +202,7 @@ export default function App() {
   }, []);
 
   const completedLessons = data.completedLessons || [];
-  const baseWifeMood = getWifeMood(data.home, data.userName || 'amor', completedLessons.length);
+  const baseWifeMood = getWifeMood(data.home, data.userName || 'amor', completedLessons.length, tapCount);
   const activeMood = tempReaction || baseWifeMood;
 
   useEffect(() => {
@@ -224,20 +225,29 @@ export default function App() {
     return completedLessons.includes(allLessonIds[idx - 1]);
   };
 
+  const handlePortraitTap = () => {
+    if (reactionTimerRef.current) clearTimeout(reactionTimerRef.current);
+    setTempReaction(null);
+    setTapCount((c) => c + 1);
+  };
+
   const triggerReaction = (item) => {
     if (reactionTimerRef.current) clearTimeout(reactionTimerRef.current);
     const moodKey = item.reactionMood || 'shy';
     const cfg = WIFE_STATES[moodKey] || WIFE_STATES.safe;
-    const pool = item.reactionLines || cfg.lines;
-    const pickedLine = pool[Math.floor(Math.random() * pool.length)].replaceAll(
-      '{user}',
-      data.userName || 'amor'
+    const seed = Math.floor(Math.random() * 100);
+    const variant = pickVariant(
+      { ...cfg, lines: item.reactionLines || cfg.lines },
+      data.userName || 'amor',
+      completedLessons.length,
+      seed
     );
 
     setTempReaction({
       key: moodKey,
       ...cfg,
-      line: pickedLine,
+      image: variant.image,
+      line: variant.line,
     });
 
     reactionTimerRef.current = setTimeout(() => {
@@ -805,14 +815,19 @@ export default function App() {
             </div>
           )}
 
-          {/* PESTAÑA HOGAR (FULL-BLEED) */}
+          {/* PESTAÑA HOGAR (FULL-BLEED + INTERACTIVA AL TOCAR) */}
           {tab === 'home' && (
             <div className="space-y-4">
               <div
                 className={`overflow-hidden border-b ${activeMood.bg} ${activeMood.border} shadow-sm transition-colors duration-300`}
               >
                 {!imgError && (
-                  <div className="relative w-full h-96 bg-[#E5DDD1]">
+                  <button
+                    type="button"
+                    onClick={handlePortraitTap}
+                    title="Toca para hablar con ella"
+                    className="relative w-full h-96 bg-[#E5DDD1] block text-left focus:outline-none active:opacity-95 transition"
+                  >
                     <img
                       src={activeMood.image}
                       alt={data.wifeName}
@@ -822,7 +837,7 @@ export default function App() {
                     <div className="absolute top-3 right-3 flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FFFCF7]/90 backdrop-blur-sm border border-[#EAD8BE] text-[#9A6B2F] text-xs font-bold shadow-sm">
                       <Wallet size={12} /> ${data.home.funds}
                     </div>
-                  </div>
+                  </button>
                 )}
 
                 <div className="p-4 space-y-2.5">
@@ -833,7 +848,10 @@ export default function App() {
                     </span>
                   </div>
 
-                  <p className="text-xs text-[#4D4339] leading-relaxed italic">
+                  <p
+                    onClick={handlePortraitTap}
+                    className="text-xs text-[#4D4339] leading-relaxed italic cursor-pointer"
+                  >
                     {activeMood.line}
                   </p>
 
