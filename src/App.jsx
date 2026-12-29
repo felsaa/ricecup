@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Flame,
-  Zap,
   Map as MapIcon,
   Play,
   Users,
@@ -148,7 +147,7 @@ function clamp(v) {
 
 export default function App() {
   const [data, setData] = useState(loadState);
-  const [tab, setTab] = useState('route');
+  const [tab, setTab] = useState('home');
   const [stepIdx, setStepIdx] = useState(0);
   const [useAltPool, setUseAltPool] = useState({});
   const [customNote, setCustomNote] = useState('');
@@ -349,7 +348,7 @@ export default function App() {
     reader.readAsText(file);
   };
 
-  // --- ONBOARDING (ELLA TE PREGUNTA TU NOMBRE Y EL SUYO) ---
+  // --- ONBOARDING CÁLIDO ---
   if (!data.onboarded) {
     const cal = data.calibration;
     const totalSteps = ONBOARDING_STEPS.length + 1;
@@ -364,16 +363,16 @@ export default function App() {
     const hiddenOptions = pool.filter((o) => cal.discardedOpts.includes(o.id));
 
     return (
-      <div className="h-dvh overflow-hidden bg-zinc-950 text-zinc-100 flex items-center justify-center p-0 sm:p-4">
-        <div className="w-full max-w-md h-full sm:h-[740px] bg-zinc-950 sm:border sm:border-zinc-800 sm:rounded-[2.5rem] flex flex-col overflow-hidden shadow-2xl">
-          <div className="px-4 pt-3.5 pb-2.5 flex items-center justify-between border-b border-zinc-900 shrink-0">
+      <div className="h-dvh overflow-hidden bg-[#EDE6DA] text-[#3E362E] flex items-center justify-center p-0 sm:p-4">
+        <div className="w-full max-w-md h-full sm:h-[740px] bg-[#F6F1E7] sm:border sm:border-[#DDD3C3] sm:rounded-[2.5rem] flex flex-col overflow-hidden shadow-xl">
+          <div className="px-4 pt-3.5 pb-2.5 flex items-center justify-between border-b border-[#E6DDD0] bg-[#FFFCF7] shrink-0">
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center text-zinc-950 font-black text-xs">
+              <div className="w-7 h-7 rounded-xl bg-[#6F8F72] flex items-center justify-center text-[#FFFCF7] font-black text-xs shadow-sm">
                 R
               </div>
-              <span className="font-bold tracking-tight text-base">RiceCup</span>
+              <span className="font-bold tracking-tight text-base text-[#3E362E]">RiceCup</span>
             </div>
-            <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-zinc-900 text-zinc-400 border border-zinc-800">
+            <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-[#EFE8DB] text-[#6B6054] border border-[#DFD5C5]">
               {stepIdx + 1}/{totalSteps}
             </span>
           </div>
@@ -382,8 +381,8 @@ export default function App() {
             {!isLoreStep ? (
               <>
                 <div>
-                  <h1 className="text-lg font-bold leading-snug">{step.title}</h1>
-                  <p className="text-xs text-zinc-400 mt-1">{step.subtitle}</p>
+                  <h1 className="text-lg font-bold leading-snug text-[#3E362E]">{step.title}</h1>
+                  <p className="text-xs text-[#7A6F63] mt-1">{step.subtitle}</p>
                 </div>
 
                 <div className="space-y-2">
@@ -394,8 +393,8 @@ export default function App() {
                         key={opt.id}
                         className={`flex items-center justify-between gap-2 p-3 rounded-2xl border transition ${
                           isSelected
-                            ? 'bg-emerald-500/10 border-emerald-500/60'
-                            : 'bg-zinc-900/70 border-zinc-800'
+                            ? 'bg-[#EEF4EE] border-[#86A888]'
+                            : 'bg-[#FFFCF7] border-[#E6DDD0]'
                         }`}
                       >
                         <button
@@ -412,10 +411,10 @@ export default function App() {
                           }
                           className="flex-1 text-left"
                         >
-                          <span className="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
+                          <span className="text-[10px] uppercase tracking-wider text-[#8C7F72] font-semibold">
                             {opt.tag}
                           </span>
-                          <div className="text-sm font-medium mt-0.5">{opt.label}</div>
+                          <div className="text-sm font-medium mt-0.5 text-[#3E362E]">{opt.label}</div>
                         </button>
                         <div className="flex items-center gap-1.5">
                           <button
@@ -432,8 +431,8 @@ export default function App() {
                             }
                             className={`p-1.5 rounded-xl border ${
                               isSelected
-                                ? 'bg-emerald-500 text-zinc-950 border-emerald-400'
-                                : 'bg-zinc-950 text-zinc-400 border-zinc-800'
+                                ? 'bg-[#6F8F72] text-[#FFFCF7] border-[#6F8F72]'
+                                : 'bg-[#F6F1E7] text-[#8C7F72] border-[#E2D8C8]'
                             }`}
                           >
                             <CheckCircle2 size={15} />
@@ -451,7 +450,7 @@ export default function App() {
                                 },
                               }))
                             }
-                            className="p-1.5 rounded-xl bg-zinc-950 text-zinc-500 hover:text-rose-400 border border-zinc-800"
+                            className="p-1.5 rounded-xl bg-[#F6F1E7] text-[#9A8E82] hover:text-[#B36255] border border-[#E2D8C8]"
                           >
                             <Trash2 size={15} />
                           </button>
@@ -465,14 +464,14 @@ export default function App() {
                   {!useAltPool[step.id] && (
                     <button
                       onClick={() => setUseAltPool((prev) => ({ ...prev, [step.id]: true }))}
-                      className="text-xs px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-cyan-300 flex items-center gap-1.5"
+                      className="text-xs px-3 py-1.5 rounded-xl bg-[#FFFCF7] border border-[#E6DDD0] text-[#5B775E] flex items-center gap-1.5 font-medium"
                     >
                       <RefreshCw size={12} /> Dame otras alternativas
                     </button>
                   )}
                   {hiddenOptions.length > 0 && (
-                    <div className="w-full p-2.5 rounded-2xl bg-zinc-900/50 border border-zinc-800 space-y-1.5">
-                      <div className="text-[11px] text-zinc-400 flex items-center gap-1.5">
+                    <div className="w-full p-2.5 rounded-2xl bg-[#EFE8DB]/60 border border-[#E2D8C8] space-y-1.5">
+                      <div className="text-[11px] text-[#7A6F63] flex items-center gap-1.5">
                         <RotateCcw size={12} /> Descartadas (toca para rescatar):
                       </div>
                       <div className="flex flex-wrap gap-1.5">
@@ -488,7 +487,7 @@ export default function App() {
                                 },
                               }))
                             }
-                            className="text-xs px-2 py-1 rounded-lg bg-zinc-950 border border-zinc-700 text-zinc-300"
+                            className="text-xs px-2 py-1 rounded-lg bg-[#FFFCF7] border border-[#DDD3C3] text-[#52483E]"
                           >
                             + {h.label}
                           </button>
@@ -498,8 +497,8 @@ export default function App() {
                   )}
                 </div>
 
-                <div className="space-y-1.5 pt-2 border-t border-zinc-900">
-                  <label className="text-xs text-zinc-400 block">
+                <div className="space-y-1.5 pt-2 border-t border-[#E6DDD0]">
+                  <label className="text-xs text-[#7A6F63] block">
                     ¿Hay algo más que quieras añadir por tu cuenta?
                   </label>
                   <div className="flex gap-2">
@@ -519,7 +518,7 @@ export default function App() {
                         }
                       }}
                       placeholder="Ej. Linux, redes, electricidad..."
-                      className="flex-1 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm outline-none focus:border-cyan-500"
+                      className="flex-1 bg-[#FFFCF7] border border-[#DDD3C3] rounded-xl px-3 py-2 text-sm text-[#3E362E] outline-none focus:border-[#6F8F72]"
                     />
                     <button
                       onClick={() => {
@@ -533,7 +532,7 @@ export default function App() {
                         }));
                         setCustomNote('');
                       }}
-                      className="px-3 rounded-xl bg-zinc-800 text-zinc-100"
+                      className="px-3 rounded-xl bg-[#EFE8DB] text-[#3E362E] border border-[#DDD3C3]"
                     >
                       <Plus size={16} />
                     </button>
@@ -543,7 +542,7 @@ export default function App() {
                       {cal.customItems.map((it, i) => (
                         <span
                           key={i}
-                          className="text-xs px-2.5 py-0.5 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/30"
+                          className="text-xs px-2.5 py-0.5 rounded-lg bg-[#EEF4EE] text-[#4F6E52] border border-[#CFE0CF]"
                         >
                           {it}
                         </span>
@@ -553,8 +552,8 @@ export default function App() {
                 </div>
 
                 {stepIdx === ONBOARDING_STEPS.length - 1 && (
-                  <div className="space-y-2 pt-2 border-t border-zinc-900">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-300">
+                  <div className="space-y-2 pt-2 border-t border-[#E6DDD0]">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-[#9A6B2F]">
                       <Sparkles size={13} /> Complementos sugeridos
                     </div>
                     <div className="space-y-1.5">
@@ -576,12 +575,12 @@ export default function App() {
                             }
                             className={`w-full text-left p-2.5 rounded-2xl border transition ${
                               active
-                                ? 'bg-amber-500/10 border-amber-500/50'
-                                : 'bg-zinc-900/60 border-zinc-800'
+                                ? 'bg-[#FAF2E6] border-[#D9B886]'
+                                : 'bg-[#FFFCF7] border-[#E6DDD0]'
                             }`}
                           >
-                            <div className="text-sm font-medium">{c.label}</div>
-                            <div className="text-[11px] text-zinc-400 mt-0.5">{c.why}</div>
+                            <div className="text-sm font-medium text-[#3E362E]">{c.label}</div>
+                            <div className="text-[11px] text-[#7A6F63] mt-0.5">{c.why}</div>
                           </button>
                         );
                       })}
@@ -590,49 +589,48 @@ export default function App() {
                 )}
               </>
             ) : (
-              /* PASO FINAL: ELLA SE PRESENTA Y TE PREGUNTA LOS NOMBRES */
               <div className="space-y-4 py-2">
-                <div className="p-4 rounded-3xl bg-zinc-900 border border-zinc-800 space-y-2">
-                  <div className="text-[11px] uppercase tracking-wider text-emerald-400 font-bold">
+                <div className="p-4 rounded-3xl bg-[#FFFCF7] border border-[#E6DDD0] space-y-2 shadow-sm">
+                  <div className="text-[11px] uppercase tracking-wider text-[#6F8F72] font-bold">
                     Nuestro hogar
                   </div>
-                  <p className="text-sm text-zinc-200 leading-relaxed italic">
+                  <p className="text-sm text-[#4D4339] leading-relaxed italic">
                     “Sé que no tenemos mucho y que a veces el dinero no alcanza. Pero amo cómo te brillan los ojos cuando entiendes las máquinas. Vamos a salir adelante juntos.”
                   </p>
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs text-zinc-300 font-semibold">
+                  <label className="text-xs text-[#5A4F44] font-semibold">
                     “¿Cómo quieres que te llame?” (Tu nombre)
                   </label>
                   <input
                     value={data.userName}
                     onChange={(e) => setData((p) => ({ ...p, userName: e.target.value }))}
                     placeholder="Ej. Felipe"
-                    className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-emerald-500"
+                    className="w-full bg-[#FFFCF7] border border-[#DDD3C3] rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#6F8F72]"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs text-zinc-300 font-semibold">
+                  <label className="text-xs text-[#5A4F44] font-semibold">
                     ¿Cuál es el nombre de tu esposa?
                   </label>
                   <input
                     value={data.wifeName}
                     onChange={(e) => setData((p) => ({ ...p, wifeName: e.target.value }))}
                     placeholder="Su nombre..."
-                    className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-cyan-500"
+                    className="w-full bg-[#FFFCF7] border border-[#DDD3C3] rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#C97D6E]"
                   />
                 </div>
               </div>
             )}
           </div>
 
-          <div className="p-3 border-t border-zinc-900 bg-zinc-950 shrink-0 flex gap-2">
+          <div className="p-3 border-t border-[#E6DDD0] bg-[#FFFCF7] shrink-0 flex gap-2">
             {stepIdx > 0 && (
               <button
                 onClick={() => setStepIdx((s) => s - 1)}
-                className="px-3.5 py-3 rounded-2xl bg-zinc-900 border border-zinc-800 text-zinc-200 font-bold text-sm"
+                className="px-3.5 py-3 rounded-2xl bg-[#F6F1E7] border border-[#DDD3C3] text-[#52483E] font-bold text-sm"
               >
                 <ChevronLeft size={18} />
               </button>
@@ -640,7 +638,7 @@ export default function App() {
             {!isLoreStep ? (
               <button
                 onClick={() => setStepIdx((s) => s + 1)}
-                className="flex-1 py-3 rounded-2xl bg-emerald-500 text-zinc-950 font-bold text-sm flex items-center justify-center gap-2"
+                className="flex-1 py-3 rounded-2xl bg-[#6F8F72] text-[#FFFCF7] font-bold text-sm flex items-center justify-center gap-2 shadow-sm"
               >
                 Siguiente paso <ChevronRight size={17} />
               </button>
@@ -648,9 +646,9 @@ export default function App() {
               <button
                 disabled={!data.userName.trim() || !data.wifeName.trim()}
                 onClick={() => setData((p) => ({ ...p, onboarded: true }))}
-                className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-cyan-400 disabled:from-zinc-800 disabled:to-zinc-800 disabled:text-zinc-500 text-zinc-950 font-bold text-sm flex items-center justify-center gap-2"
+                className="flex-1 py-3 rounded-2xl bg-[#C97D6E] disabled:bg-[#DDD3C3] disabled:text-[#8C7F72] text-[#FFFCF7] font-bold text-sm flex items-center justify-center gap-2 shadow-sm"
               >
-                Comenzar nuestra vida juntos <Heart size={16} />
+                Entrar a nuestro hogar <Heart size={16} />
               </button>
             )}
           </div>
@@ -659,7 +657,7 @@ export default function App() {
     );
   }
 
-  // --- MAIN APP ---
+  // --- MAIN APP CÁLIDA ---
   const currentStimulus = DAILY_STIMULI[stimulusIdx];
   const stimulusMentor = getMentor(currentStimulus.mentorId);
   const accuracy =
@@ -668,12 +666,12 @@ export default function App() {
       : 100;
 
   return (
-    <div className="h-dvh overflow-hidden bg-zinc-950 text-zinc-100 flex items-center justify-center p-0 sm:p-4">
-      <div className="w-full max-w-md h-full sm:h-[760px] bg-zinc-950 sm:border sm:border-zinc-800 sm:rounded-[2.5rem] flex flex-col overflow-hidden shadow-2xl relative">
-        {/* HEADER SUPERIOR: ESTADO DEL HOGAR Y ESPOSA */}
-        <header className="px-3.5 pt-3 pb-2.5 flex items-center justify-between border-b border-zinc-900 bg-zinc-950 shrink-0 gap-2">
+    <div className="h-dvh overflow-hidden bg-[#EDE6DA] text-[#3E362E] flex items-center justify-center p-0 sm:p-4">
+      <div className="w-full max-w-md h-full sm:h-[760px] bg-[#F6F1E7] sm:border sm:border-[#DDD3C3] sm:rounded-[2.5rem] flex flex-col overflow-hidden shadow-xl relative">
+        {/* HEADER SUPERIOR HOGAREÑO */}
+        <header className="px-3.5 pt-3 pb-2.5 flex items-center justify-between border-b border-[#E6DDD0] bg-[#FFFCF7] shrink-0 gap-2">
           <button onClick={() => setTab('home')} className="text-left min-w-0">
-            <div className="font-bold text-sm leading-none truncate">
+            <div className="font-bold text-sm leading-none truncate text-[#3E362E]">
               {data.wifeName || 'Hogar'}
             </div>
             <div className={`text-[10px] font-semibold mt-1 ${wifeMood.color}`}>
@@ -682,13 +680,13 @@ export default function App() {
           </button>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
+            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FAF2E6] border border-[#EAD8BE] text-[#9A6B2F] text-xs font-bold">
               <Wallet size={11} /> ${data.home.funds}
             </div>
-            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-bold">
+            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EEF4EE] border border-[#CFE0CF] text-[#4F6E52] text-xs font-bold">
               <Shield size={11} /> {data.home.stats.security}%
             </div>
-            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-bold">
+            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FBF0EE] border border-[#EED2CD] text-[#B36255] text-xs font-bold">
               <Heart size={11} /> {data.home.stats.affection}%
             </div>
           </div>
@@ -698,10 +696,10 @@ export default function App() {
           {tab === 'route' && (
             <>
               <div className="flex items-center justify-between px-1">
-                <span className="text-xs text-zinc-400">
+                <span className="text-xs text-[#7A6F63]">
                   {completedLessons.length} de {totalLessons} lecciones ({overallProgress}%)
                 </span>
-                <span className="text-[11px] text-amber-300 flex items-center gap-1 font-bold">
+                <span className="text-[11px] text-[#9A6B2F] flex items-center gap-1 font-bold">
                   <Flame size={12} /> Racha {data.streak}
                 </span>
               </div>
@@ -715,21 +713,19 @@ export default function App() {
 
                 return (
                   <section key={unit.id} className="space-y-4">
-                    <div
-                      className={`p-3.5 rounded-2xl bg-gradient-to-r ${unit.color} shadow-lg flex items-center justify-between gap-3`}
-                    >
+                    <div className="p-3.5 rounded-2xl bg-[#6F8F72] shadow-sm flex items-center justify-between gap-3">
                       <div className="flex-1 min-w-0">
-                        <div className="text-[10px] font-black tracking-widest uppercase text-white/80">
+                        <div className="text-[10px] font-black tracking-widest uppercase text-[#EBF2EC]">
                           {unit.number} · {unitPercent}%
                         </div>
-                        <h2 className="text-base font-extrabold text-white leading-tight mt-0.5">
+                        <h2 className="text-base font-extrabold text-[#FFFCF7] leading-tight mt-0.5">
                           {unit.title}
                         </h2>
-                        <div className="text-[11px] text-white/80 mt-0.5 truncate">
+                        <div className="text-[11px] text-[#EBF2EC] mt-0.5 truncate">
                           {unit.subtitle}
                         </div>
                       </div>
-                      <div className="w-10 h-10 rounded-2xl bg-black/20 flex items-center justify-center text-xl shrink-0">
+                      <div className="w-10 h-10 rounded-2xl bg-[#FFFCF7]/20 flex items-center justify-center text-xl shrink-0">
                         {mentor.emoji}
                       </div>
                     </div>
@@ -758,12 +754,12 @@ export default function App() {
                               onClick={() => startLesson(lesson, unit.mentorId)}
                               className={`relative w-14 h-14 rounded-full flex items-center justify-center border-b-4 transition active:translate-y-1 ${
                                 isDone
-                                  ? 'bg-emerald-500 border-emerald-700 text-zinc-950'
+                                  ? 'bg-[#6F8F72] border-[#526D54] text-[#FFFCF7]'
                                   : isActive
                                   ? isChest
-                                    ? 'bg-amber-400 border-amber-600 text-zinc-950 ring-4 ring-amber-400/30'
-                                    : 'bg-cyan-400 border-cyan-600 text-zinc-950 ring-4 ring-cyan-400/30'
-                                  : 'bg-zinc-800 border-zinc-900 text-zinc-500 cursor-not-allowed'
+                                    ? 'bg-[#D9A760] border-[#B38340] text-[#FFFCF7] ring-4 ring-[#EAD8BE]'
+                                    : 'bg-[#C97D6E] border-[#A35D50] text-[#FFFCF7] ring-4 ring-[#EED2CD]'
+                                  : 'bg-[#E6DDD0] border-[#CFC4B4] text-[#9A8E82] cursor-not-allowed'
                               }`}
                             >
                               {isChest ? (
@@ -778,11 +774,11 @@ export default function App() {
                             </button>
                             <span
                               className={`mt-1.5 text-[11px] font-semibold text-center max-w-[145px] leading-tight ${
-                                unlocked ? 'text-zinc-200' : 'text-zinc-500'
+                                unlocked ? 'text-[#4A4138]' : 'text-[#9A8E82]'
                               }`}
                             >
                               {lesson.objectiveCode && (
-                                <span className="text-[10px] text-cyan-400 font-mono mr-1">
+                                <span className="text-[10px] text-[#6F8F72] font-mono mr-1">
                                   [{lesson.objectiveCode}]
                                 </span>
                               )}
@@ -801,43 +797,41 @@ export default function App() {
           {tab === 'practice' && (
             <div className="space-y-3.5">
               <div className="flex items-center justify-between">
-                <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${currentStimulus.badgeColor}`}>
+                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#EEF4EE] text-[#4F6E52] border border-[#CFE0CF]">
                   {currentStimulus.type}
                 </span>
-                <span className="text-xs text-zinc-400">
+                <span className="text-xs text-[#7A6F63]">
                   {stimulusIdx + 1} / {DAILY_STIMULI.length}
                 </span>
               </div>
 
-              <div className="p-4 rounded-3xl bg-zinc-900 border border-zinc-800 space-y-3.5">
+              <div className="p-4 rounded-3xl bg-[#FFFCF7] border border-[#E6DDD0] space-y-3.5 shadow-sm">
                 <div className="flex items-center gap-2.5">
-                  <div
-                    className={`w-9 h-9 rounded-full bg-gradient-to-br ${stimulusMentor.avatarBg} flex items-center justify-center text-base`}
-                  >
+                  <div className="w-9 h-9 rounded-full bg-[#EFE8DB] border border-[#DDD3C3] flex items-center justify-center text-base">
                     {stimulusMentor.emoji}
                   </div>
                   <div>
-                    <div className="text-xs font-bold">{stimulusMentor.name}</div>
-                    <div className="text-[11px] text-zinc-400">{stimulusMentor.role}</div>
+                    <div className="text-xs font-bold text-[#3E362E]">{stimulusMentor.name}</div>
+                    <div className="text-[11px] text-[#7A6F63]">{stimulusMentor.role}</div>
                   </div>
                 </div>
 
-                <p className="text-sm font-semibold leading-relaxed">
+                <p className="text-sm font-semibold leading-relaxed text-[#3E362E]">
                   {currentStimulus.prompt}
                 </p>
 
-                <div className="p-2.5 rounded-2xl bg-zinc-950 border border-zinc-800/80 text-xs text-zinc-400">
-                  <span className="text-cyan-400 font-semibold">Pista:</span> {currentStimulus.hint}
+                <div className="p-2.5 rounded-2xl bg-[#FAF4E8] border border-[#E9DCC3] text-xs text-[#7A6546]">
+                  <span className="font-bold text-[#9A6B2F]">Pista:</span> {currentStimulus.hint}
                 </div>
 
                 {showAnswer ? (
-                  <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-100 leading-relaxed">
+                  <div className="p-3 rounded-2xl bg-[#EEF4EE] border border-[#CFE0CF] text-xs text-[#3C573F] leading-relaxed">
                     {currentStimulus.answer}
                   </div>
                 ) : (
                   <button
                     onClick={() => setShowAnswer(true)}
-                    className="w-full py-2.5 rounded-2xl bg-zinc-800 font-semibold text-sm"
+                    className="w-full py-2.5 rounded-2xl bg-[#EFE8DB] text-[#3E362E] font-semibold text-sm border border-[#DDD3C3]"
                   >
                     Mostrar respuesta
                   </button>
@@ -850,7 +844,7 @@ export default function App() {
                         setShowAnswer(false);
                         setStimulusIdx((i) => (i + 1) % DAILY_STIMULI.length);
                       }}
-                      className="py-2.5 rounded-2xl bg-zinc-950 border border-zinc-700 text-zinc-300 text-xs font-bold"
+                      className="py-2.5 rounded-2xl bg-[#F6F1E7] border border-[#DDD3C3] text-[#6B6054] text-xs font-bold"
                     >
                       Repasar luego
                     </button>
@@ -870,7 +864,7 @@ export default function App() {
                         setShowAnswer(false);
                         setStimulusIdx((i) => (i + 1) % DAILY_STIMULI.length);
                       }}
-                      className="py-2.5 rounded-2xl bg-emerald-500 text-zinc-950 text-xs font-bold"
+                      className="py-2.5 rounded-2xl bg-[#6F8F72] text-[#FFFCF7] text-xs font-bold"
                     >
                       Lo dominé (+$10)
                     </button>
@@ -883,46 +877,44 @@ export default function App() {
           {tab === 'mentors' && (
             <div className="space-y-3">
               <div className="px-1">
-                <h2 className="font-bold text-base">Tu Equipo Mentor</h2>
-                <p className="text-xs text-zinc-400">
+                <h2 className="font-bold text-base text-[#3E362E]">Tu Equipo Mentor</h2>
+                <p className="text-xs text-[#7A6F63]">
                   Personajes humanos que te evalúan desde distintos ángulos técnicos y laborales.
                 </p>
               </div>
               {MENTORS.map((m) => (
                 <div
                   key={m.id}
-                  className="p-3.5 rounded-2xl bg-zinc-900/80 border border-zinc-800 space-y-2.5"
+                  className="p-3.5 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] space-y-2.5 shadow-sm"
                 >
                   <div className="flex items-center gap-3">
-                    <div
-                      className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${m.avatarBg} flex items-center justify-center text-xl shrink-0`}
-                    >
+                    <div className="w-11 h-11 rounded-2xl bg-[#EFE8DB] border border-[#DDD3C3] flex items-center justify-center text-xl shrink-0">
                       {m.emoji}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <h3 className="font-bold text-sm truncate">{m.name}</h3>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 shrink-0">
+                        <h3 className="font-bold text-sm truncate text-[#3E362E]">{m.name}</h3>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#EFE8DB] text-[#6B6054] shrink-0">
                           {m.badge}
                         </span>
                       </div>
-                      <div className="text-xs text-zinc-400">{m.role}</div>
+                      <div className="text-xs text-[#7A6F63]">{m.role}</div>
                     </div>
                   </div>
-                  <p className="text-xs text-zinc-300 leading-relaxed">{m.bio}</p>
-                  <div className="text-[11px] italic text-zinc-400 bg-zinc-950 p-2 rounded-xl border border-zinc-800/80">
+                  <p className="text-xs text-[#52483E] leading-relaxed">{m.bio}</p>
+                  <div className="text-[11px] italic text-[#6B6054] bg-[#F6F1E7] p-2 rounded-xl border border-[#E6DDD0]">
                     “{m.quote}”
                   </div>
                   <div>
                     <div className="flex justify-between text-[11px] mb-1">
-                      <span className="text-zinc-400">Afinidad</span>
-                      <span className="font-bold text-emerald-400">
+                      <span className="text-[#7A6F63]">Afinidad</span>
+                      <span className="font-bold text-[#6F8F72]">
                         {data.affinity[m.id] ?? 10}%
                       </span>
                     </div>
-                    <div className="w-full h-1.5 rounded-full bg-zinc-950 overflow-hidden">
+                    <div className="w-full h-1.5 rounded-full bg-[#EFE8DB] overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-emerald-400"
+                        className="h-full rounded-full bg-[#6F8F72]"
                         style={{ width: `${data.affinity[m.id] ?? 10}%` }}
                       />
                     </div>
@@ -934,11 +926,11 @@ export default function App() {
 
           {tab === 'ai' && (
             <div className="space-y-3">
-              <div className="p-3.5 rounded-2xl bg-zinc-900 border border-zinc-800">
-                <div className="flex items-center gap-2 text-cyan-300 font-bold text-sm">
+              <div className="p-3.5 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] shadow-sm">
+                <div className="flex items-center gap-2 text-[#6F8F72] font-bold text-sm">
                   <Brain size={15} /> Prompts Socráticos
                 </div>
-                <p className="text-xs text-zinc-400 mt-1">
+                <p className="text-xs text-[#7A6F63] mt-1">
                   Usa la IA para que te haga pensar y te audite, no para que te regale la respuesta.
                 </p>
               </div>
@@ -958,17 +950,17 @@ export default function App() {
               ].map((p, i) => (
                 <div
                   key={i}
-                  className="p-3.5 rounded-2xl bg-zinc-900/70 border border-zinc-800 space-y-2"
+                  className="p-3.5 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] space-y-2 shadow-sm"
                 >
-                  <div className="text-sm font-bold flex items-center gap-2">
-                    <Terminal size={14} className="text-emerald-400" /> {p.title}
+                  <div className="text-sm font-bold flex items-center gap-2 text-[#3E362E]">
+                    <Terminal size={14} className="text-[#6F8F72]" /> {p.title}
                   </div>
-                  <p className="text-xs text-zinc-300 leading-relaxed bg-zinc-950 p-2.5 rounded-xl border border-zinc-800">
+                  <p className="text-xs text-[#52483E] leading-relaxed bg-[#F6F1E7] p-2.5 rounded-xl border border-[#E6DDD0]">
                     {p.text}
                   </p>
                   <button
                     onClick={() => navigator.clipboard?.writeText(p.text)}
-                    className="w-full py-2 rounded-xl bg-zinc-800 text-xs font-semibold"
+                    className="w-full py-2 rounded-xl bg-[#EFE8DB] text-[#3E362E] text-xs font-semibold border border-[#DDD3C3]"
                   >
                     Copiar prompt
                   </button>
@@ -977,13 +969,12 @@ export default function App() {
             </div>
           )}
 
-          {/* NUEVA PESTAÑA: HOGAR (REEMPLAZA PERFIL) */}
+          {/* PESTAÑA HOGAR CÁLIDA */}
           {tab === 'home' && (
             <div className="space-y-4">
-              {/* Retrato / Tarjeta narrativa */}
-              <div className={`p-4 rounded-3xl border ${wifeMood.bg} ${wifeMood.border} space-y-3`}>
+              <div className={`p-3.5 rounded-3xl border ${wifeMood.bg} ${wifeMood.border} space-y-3 shadow-sm`}>
                 {!imgError && (
-                  <div className="w-full h-44 rounded-2xl overflow-hidden bg-zinc-950 border border-zinc-800/80">
+                  <div className="w-full h-56 rounded-2xl overflow-hidden bg-[#EAE2D6] border border-[#DDD3C3]">
                     <img
                       src={wifeMood.image}
                       alt={data.wifeName}
@@ -993,40 +984,39 @@ export default function App() {
                   </div>
                 )}
 
-                <div className="flex items-center justify-between">
-                  <h2 className="text-lg font-extrabold text-zinc-100">{data.wifeName}</h2>
+                <div className="flex items-center justify-between px-1">
+                  <h2 className="text-lg font-extrabold text-[#3E362E]">{data.wifeName}</h2>
                   <span className={`text-[11px] font-bold ${wifeMood.color}`}>
                     {wifeMood.label}
                   </span>
                 </div>
 
-                <p className="text-xs text-zinc-200 leading-relaxed italic">
+                <p className="text-xs text-[#4D4339] leading-relaxed italic px-1">
                   {wifeMood.line}
                 </p>
 
-                <div className="text-[11px] text-zinc-400 bg-zinc-950/70 p-2.5 rounded-xl border border-zinc-800/80">
+                <div className="text-[11px] text-[#6B6054] bg-[#FFFCF7]/80 p-2.5 rounded-xl border border-[#E6DDD0]">
                   {data.home.lastEvent}
                 </div>
               </div>
 
-              {/* Barras de estado */}
-              <div className="p-3.5 rounded-2xl bg-zinc-900/80 border border-zinc-800 grid grid-cols-2 gap-3">
+              <div className="p-3.5 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] grid grid-cols-2 gap-3 shadow-sm">
                 {[
-                  { label: 'Seguridad', val: data.home.stats.security, icon: Shield, color: 'bg-cyan-400' },
-                  { label: 'Afecto', val: data.home.stats.affection, icon: Heart, color: 'bg-rose-400' },
-                  { label: 'Saciedad', val: data.home.stats.hunger, icon: Utensils, color: 'bg-amber-400' },
-                  { label: 'Salud', val: data.home.stats.health, icon: Activity, color: 'bg-emerald-400' },
+                  { label: 'Seguridad', val: data.home.stats.security, icon: Shield, color: 'bg-[#6F8F72]' },
+                  { label: 'Afecto', val: data.home.stats.affection, icon: Heart, color: 'bg-[#C97D6E]' },
+                  { label: 'Saciedad', val: data.home.stats.hunger, icon: Utensils, color: 'bg-[#D4A159]' },
+                  { label: 'Salud', val: data.home.stats.health, icon: Activity, color: 'bg-[#7A9C88]' },
                 ].map((bar) => {
                   const Icon = bar.icon;
                   return (
                     <div key={bar.label} className="space-y-1">
                       <div className="flex items-center justify-between text-[11px]">
-                        <span className="flex items-center gap-1 text-zinc-300 font-semibold">
+                        <span className="flex items-center gap-1 text-[#52483E] font-semibold">
                           <Icon size={12} /> {bar.label}
                         </span>
-                        <span className="font-mono text-zinc-400">{bar.val}%</span>
+                        <span className="font-mono text-[#7A6F63]">{bar.val}%</span>
                       </div>
-                      <div className="w-full h-1.5 rounded-full bg-zinc-950 overflow-hidden">
+                      <div className="w-full h-1.5 rounded-full bg-[#EFE8DB] overflow-hidden">
                         <div
                           className={`h-full rounded-full ${bar.color} transition-all`}
                           style={{ width: `${bar.val}%` }}
@@ -1037,11 +1027,10 @@ export default function App() {
                 })}
               </div>
 
-              {/* Cuidar del hogar / Inventario y tienda */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between px-1">
-                  <span className="text-xs font-bold text-zinc-200">Cuidar del hogar</span>
-                  <span className="text-xs font-bold text-emerald-400">
+                  <span className="text-xs font-bold text-[#3E362E]">Cuidar del hogar</span>
+                  <span className="text-xs font-bold text-[#9A6B2F]">
                     Fondos: ${data.home.funds}
                   </span>
                 </div>
@@ -1052,22 +1041,22 @@ export default function App() {
                   return (
                     <div
                       key={item.id}
-                      className="p-3 rounded-2xl bg-zinc-900/70 border border-zinc-800 flex items-center justify-between gap-3"
+                      className="p-3 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] flex items-center justify-between gap-3 shadow-sm"
                     >
                       <div className="min-w-0 flex-1">
-                        <div className="text-xs font-bold text-zinc-100">
+                        <div className="text-xs font-bold text-[#3E362E]">
                           {item.name}{' '}
                           {owned > 0 && (
-                            <span className="text-cyan-400 font-mono">x{owned}</span>
+                            <span className="text-[#6F8F72] font-mono">x{owned}</span>
                           )}
                         </div>
-                        <div className="text-[11px] text-zinc-400 mt-0.5">{item.desc}</div>
+                        <div className="text-[11px] text-[#7A6F63] mt-0.5">{item.desc}</div>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         {owned > 0 && (
                           <button
                             onClick={() => applyItemEffect(item, true)}
-                            className="px-2.5 py-1.5 rounded-xl bg-cyan-500 text-zinc-950 text-[11px] font-bold"
+                            className="px-2.5 py-1.5 rounded-xl bg-[#6F8F72] text-[#FFFCF7] text-[11px] font-bold"
                           >
                             Usar
                           </button>
@@ -1075,7 +1064,7 @@ export default function App() {
                         <button
                           disabled={!canAfford}
                           onClick={() => applyItemEffect(item, false)}
-                          className="px-2.5 py-1.5 rounded-xl bg-emerald-500 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-950 text-[11px] font-bold"
+                          className="px-2.5 py-1.5 rounded-xl bg-[#C97D6E] disabled:bg-[#E6DDD0] disabled:text-[#9A8E82] text-[#FFFCF7] text-[11px] font-bold"
                         >
                           ${item.cost}
                         </button>
@@ -1085,18 +1074,17 @@ export default function App() {
                 })}
               </div>
 
-              {/* Respaldo JSON y recalibrar */}
-              <div className="space-y-2 pt-2 border-t border-zinc-900">
+              <div className="space-y-2 pt-2 border-t border-[#E6DDD0]">
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     onClick={handleExportJson}
-                    className="py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-semibold flex items-center justify-center gap-1.5"
+                    className="py-2.5 rounded-xl bg-[#FFFCF7] border border-[#E6DDD0] text-[#52483E] text-xs font-semibold flex items-center justify-center gap-1.5"
                   >
                     <Download size={14} /> Exportar JSON
                   </button>
                   <button
                     onClick={() => fileInputRef.current?.click()}
-                    className="py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-semibold flex items-center justify-center gap-1.5"
+                    className="py-2.5 rounded-xl bg-[#FFFCF7] border border-[#E6DDD0] text-[#52483E] text-xs font-semibold flex items-center justify-center gap-1.5"
                   >
                     <Upload size={14} /> Importar JSON
                   </button>
@@ -1109,26 +1097,26 @@ export default function App() {
                   />
                 </div>
                 {importMsg && (
-                  <div className="text-center text-[11px] text-emerald-400">{importMsg}</div>
+                  <div className="text-center text-[11px] text-[#4F6E52]">{importMsg}</div>
                 )}
               </div>
             </div>
           )}
         </main>
 
-        {/* MODAL DE LECCIÓN */}
+        {/* MODAL DE LECCIÓN CÁLIDO */}
         {activeLesson && (
-          <div className="absolute inset-0 bg-zinc-950 z-30 flex flex-col p-3.5 overflow-hidden">
+          <div className="absolute inset-0 bg-[#F6F1E7] z-30 flex flex-col p-3.5 overflow-hidden">
             <div className="flex items-center gap-2.5 mb-3 shrink-0">
               <button
                 onClick={() => setActiveLesson(null)}
-                className="p-1.5 rounded-xl bg-zinc-900 text-zinc-400"
+                className="p-1.5 rounded-xl bg-[#FFFCF7] border border-[#E6DDD0] text-[#7A6F63]"
               >
                 <XCircle size={19} />
               </button>
-              <div className="flex-1 h-2 rounded-full bg-zinc-900 overflow-hidden">
+              <div className="flex-1 h-2 rounded-full bg-[#E6DDD0] overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-emerald-400 transition-all duration-300"
+                  className="h-full rounded-full bg-[#6F8F72] transition-all duration-300"
                   style={{
                     width:
                       lessonPhase === 'learn'
@@ -1139,7 +1127,7 @@ export default function App() {
                   }}
                 />
               </div>
-              <span className="text-xs font-bold text-emerald-400">
+              <span className="text-xs font-bold text-[#9A6B2F]">
                 +${activeLesson.type === 'chest' ? 40 : 25}
               </span>
             </div>
@@ -1148,29 +1136,29 @@ export default function App() {
               <div className="flex-1 flex flex-col min-h-0">
                 <div className="flex-1 overflow-y-auto space-y-3 pr-1">
                   <div className="flex items-center justify-between">
-                    <div className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                    <div className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#EEF4EE] text-[#4F6E52] border border-[#CFE0CF]">
                       <Lightbulb size={12} /> Fundamento {slideIdx + 1}/{activeLesson._slides.length}
                     </div>
                     {activeLesson.objectiveCode && (
-                      <span className="text-[11px] font-mono text-zinc-400">
+                      <span className="text-[11px] font-mono text-[#7A6F63]">
                         Obj. {activeLesson.objectiveCode}
                       </span>
                     )}
                   </div>
 
-                  <h2 className="text-lg font-extrabold leading-tight">
+                  <h2 className="text-lg font-extrabold leading-tight text-[#3E362E]">
                     {activeLesson._slides[slideIdx].heading}
                   </h2>
 
-                  <p className="text-[13px] text-zinc-300 leading-relaxed bg-zinc-900/80 p-3 rounded-2xl border border-zinc-800 whitespace-pre-line">
+                  <p className="text-[13px] text-[#4A4138] leading-relaxed bg-[#FFFCF7] p-3 rounded-2xl border border-[#E6DDD0] whitespace-pre-line shadow-sm">
                     {activeLesson._slides[slideIdx].body}
                   </p>
 
                   {Array.isArray(activeLesson._slides[slideIdx].table) && (
-                    <div className="overflow-x-auto rounded-2xl border border-zinc-800 bg-zinc-900/60">
+                    <div className="overflow-x-auto rounded-2xl border border-[#E6DDD0] bg-[#FFFCF7]">
                       <table className="w-full text-left text-[11px]">
                         <thead>
-                          <tr className="bg-zinc-900 border-b border-zinc-800 text-cyan-300">
+                          <tr className="bg-[#EFE8DB] border-b border-[#DDD3C3] text-[#3E362E]">
                             {activeLesson._slides[slideIdx].table[0].map((head, hi) => (
                               <th key={hi} className="px-2.5 py-1.5 font-bold">
                                 {head}
@@ -1178,11 +1166,11 @@ export default function App() {
                             ))}
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-zinc-800/70">
+                        <tbody className="divide-y divide-[#EDE6DA]">
                           {activeLesson._slides[slideIdx].table.slice(1).map((row, ri) => (
                             <tr key={ri}>
                               {row.map((cell, ci) => (
-                                <td key={ci} className="px-2.5 py-1.5 text-zinc-300">
+                                <td key={ci} className="px-2.5 py-1.5 text-[#52483E]">
                                   {cell}
                                 </td>
                               ))}
@@ -1194,7 +1182,7 @@ export default function App() {
                   )}
 
                   {activeLesson._slides[slideIdx].example && (
-                    <div className="p-3 rounded-2xl bg-zinc-900 border border-emerald-500/30 font-mono text-[11px] text-emerald-300 whitespace-pre-line">
+                    <div className="p-3 rounded-2xl bg-[#EEF4EE] border border-[#CFE0CF] font-mono text-[11px] text-[#3C573F] whitespace-pre-line">
                       {activeLesson._slides[slideIdx].example}
                     </div>
                   )}
@@ -1204,7 +1192,7 @@ export default function App() {
                   {slideIdx > 0 && (
                     <button
                       onClick={() => setSlideIdx((s) => s - 1)}
-                      className="px-3.5 py-3 rounded-2xl bg-zinc-900 border border-zinc-800 text-zinc-200 font-bold text-sm"
+                      className="px-3.5 py-3 rounded-2xl bg-[#FFFCF7] border border-[#DDD3C3] text-[#52483E] font-bold text-sm"
                     >
                       <ChevronLeft size={18} />
                     </button>
@@ -1212,14 +1200,14 @@ export default function App() {
                   {slideIdx < activeLesson._slides.length - 1 ? (
                     <button
                       onClick={() => setSlideIdx((s) => s + 1)}
-                      className="flex-1 py-3 rounded-2xl bg-cyan-500 text-zinc-950 font-bold text-sm flex items-center justify-center gap-1.5"
+                      className="flex-1 py-3 rounded-2xl bg-[#6F8F72] text-[#FFFCF7] font-bold text-sm flex items-center justify-center gap-1.5"
                     >
                       Siguiente tarjeta <ChevronRight size={17} />
                     </button>
                   ) : (
                     <button
                       onClick={() => setLessonPhase('quiz')}
-                      className="flex-1 py-3 rounded-2xl bg-emerald-500 text-zinc-950 font-bold text-sm flex items-center justify-center gap-1.5"
+                      className="flex-1 py-3 rounded-2xl bg-[#C97D6E] text-[#FFFCF7] font-bold text-sm flex items-center justify-center gap-1.5"
                     >
                       Iniciar examen ({totalInitialExercises} ítems) <ChevronRight size={17} />
                     </button>
@@ -1235,8 +1223,8 @@ export default function App() {
                     <div
                       className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
                         currentExercise.isRetry
-                          ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
-                          : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                          ? 'bg-[#F9EDED] text-[#A84E4E] border-[#EACCCC]'
+                          : 'bg-[#FAF2E6] text-[#9A6B2F] border-[#EAD8BE]'
                       }`}
                     >
                       {currentExercise.isRetry ? (
@@ -1250,12 +1238,12 @@ export default function App() {
                         ? 'Selección múltiple'
                         : 'Diagnóstico'}
                     </div>
-                    <span className="text-xs font-mono text-zinc-400">
+                    <span className="text-xs font-mono text-[#7A6F63]">
                       Restan: {queue.length}
                     </span>
                   </div>
 
-                  <h2 className="text-sm font-bold leading-snug">
+                  <h2 className="text-sm font-bold leading-snug text-[#3E362E]">
                     {currentExercise.question}
                   </h2>
 
@@ -1269,15 +1257,15 @@ export default function App() {
                         ? currentExercise.correct.includes(idx)
                         : idx === currentExercise.correct;
 
-                      let style = 'bg-zinc-900 border-zinc-800 text-zinc-200';
+                      let style = 'bg-[#FFFCF7] border-[#E6DDD0] text-[#4A4138]';
                       if (checked) {
                         if (isRightOption) {
-                          style = 'bg-emerald-500/20 border-emerald-500 text-emerald-200';
+                          style = 'bg-[#EEF4EE] border-[#6F8F72] text-[#3C573F]';
                         } else if (isSelected && !isRightOption) {
-                          style = 'bg-rose-500/20 border-rose-500 text-rose-200';
+                          style = 'bg-[#F9EDED] border-[#C97D6E] text-[#8F4343]';
                         }
                       } else if (isSelected) {
-                        style = 'bg-cyan-500/15 border-cyan-400 text-cyan-100';
+                        style = 'bg-[#FAF4E8] border-[#C97D6E] text-[#3E362E]';
                       }
 
                       return (
@@ -1308,8 +1296,8 @@ export default function App() {
                     <div
                       className={`p-3 rounded-2xl border text-xs leading-relaxed ${
                         lastWasCorrect
-                          ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-200'
-                          : 'bg-rose-500/10 border-rose-500/40 text-rose-200'
+                          ? 'bg-[#EEF4EE] border-[#CFE0CF] text-[#3C573F]'
+                          : 'bg-[#F9EDED] border-[#EACCCC] text-[#8F4343]'
                       }`}
                     >
                       <div className="font-bold mb-1">
@@ -1331,17 +1319,15 @@ export default function App() {
                           : pickedSingle === null
                       }
                       onClick={handleCheckAnswer}
-                      className="w-full py-3 rounded-2xl bg-cyan-500 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-950 font-bold text-sm"
+                      className="w-full py-3 rounded-2xl bg-[#6F8F72] disabled:bg-[#DDD3C3] disabled:text-[#8C7F72] text-[#FFFCF7] font-bold text-sm"
                     >
                       Comprobar respuesta
                     </button>
                   ) : (
                     <button
                       onClick={handleNextExercise}
-                      className={`w-full py-3 rounded-2xl font-bold text-sm ${
-                        lastWasCorrect
-                          ? 'bg-emerald-500 text-zinc-950'
-                          : 'bg-rose-500 text-zinc-950'
+                      className={`w-full py-3 rounded-2xl font-bold text-sm text-[#FFFCF7] ${
+                        lastWasCorrect ? 'bg-[#6F8F72]' : 'bg-[#C97D6E]'
                       }`}
                     >
                       {lastWasCorrect ? 'Siguiente pregunta' : 'Entendido, seguir'}
@@ -1354,33 +1340,33 @@ export default function App() {
             {lessonPhase === 'summary' && (
               <div className="flex-1 flex flex-col justify-between items-center text-center py-4">
                 <div className="space-y-3.5 my-auto">
-                  <div className="w-16 h-16 mx-auto rounded-3xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
+                  <div className="w-16 h-16 mx-auto rounded-3xl bg-[#EEF4EE] border border-[#CFE0CF] flex items-center justify-center text-[#6F8F72]">
                     <Target size={34} />
                   </div>
-                  <h2 className="text-xl font-extrabold">Lección completada</h2>
-                  <p className="text-xs text-zinc-400 max-w-xs mx-auto">
+                  <h2 className="text-xl font-extrabold text-[#3E362E]">Lección completada</h2>
+                  <p className="text-xs text-[#7A6F63] max-w-xs mx-auto">
                     Llevas algo de sustento a casa para {data.wifeName}.
                   </p>
                   <div className="grid grid-cols-2 gap-2.5 pt-1">
-                    <div className="p-3 rounded-2xl bg-zinc-900 border border-zinc-800">
-                      <div className="text-[11px] text-zinc-400">Precisión</div>
+                    <div className="p-3 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0]">
+                      <div className="text-[11px] text-[#7A6F63]">Precisión</div>
                       <div
                         className={`text-lg font-black mt-0.5 ${
-                          accuracy >= 85 ? 'text-emerald-400' : 'text-amber-400'
+                          accuracy >= 85 ? 'text-[#4F6E52]' : 'text-[#9A6B2F]'
                         }`}
                       >
                         {accuracy}%
                       </div>
                     </div>
-                    <div className="p-3 rounded-2xl bg-zinc-900 border border-zinc-800">
-                      <div className="text-[11px] text-zinc-400">Ganancia</div>
-                      <div className="text-lg font-black text-emerald-400 mt-0.5">
+                    <div className="p-3 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0]">
+                      <div className="text-[11px] text-[#7A6F63]">Ganancia</div>
+                      <div className="text-lg font-black text-[#6F8F72] mt-0.5">
                         +${lastLoot?.cash ?? 25}
                       </div>
                     </div>
                   </div>
                   {lastLoot?.item && (
-                    <div className="p-2.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-xs text-cyan-200">
+                    <div className="p-2.5 rounded-2xl bg-[#FAF2E6] border border-[#EAD8BE] text-xs text-[#7A5624]">
                       Objeto obtenido: <strong>{lastLoot.item.name}</strong>
                     </div>
                   )}
@@ -1388,7 +1374,7 @@ export default function App() {
 
                 <button
                   onClick={() => setActiveLesson(null)}
-                  className="w-full py-3 rounded-2xl bg-emerald-500 text-zinc-950 font-bold text-sm shrink-0"
+                  className="w-full py-3 rounded-2xl bg-[#6F8F72] text-[#FFFCF7] font-bold text-sm shrink-0"
                 >
                   Volver
                 </button>
@@ -1397,7 +1383,8 @@ export default function App() {
           </div>
         )}
 
-        <nav className="bg-zinc-950 border-t border-zinc-900 px-2 py-1.5 grid grid-cols-5 gap-1 shrink-0">
+        {/* BARRA DE NAVEGACIÓN INFERIOR */}
+        <nav className="bg-[#FFFCF7] border-t border-[#E6DDD0] px-2 py-1.5 grid grid-cols-5 gap-1 shrink-0">
           {[
             { id: 'route', label: 'Ruta', icon: MapIcon },
             { id: 'practice', label: 'Repaso', icon: Play },
@@ -1412,7 +1399,7 @@ export default function App() {
                 key={item.id}
                 onClick={() => setTab(item.id)}
                 className={`flex flex-col items-center gap-0.5 py-1 rounded-xl transition ${
-                  active ? 'text-emerald-400' : 'text-zinc-500 hover:text-zinc-300'
+                  active ? 'text-[#6F8F72]' : 'text-[#9A8E82] hover:text-[#52483E]'
                 }`}
               >
                 <Icon size={17} />

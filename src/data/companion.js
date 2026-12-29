@@ -39,9 +39,9 @@ export const HOME_ITEMS = [
 export const WIFE_STATES = {
   safe: {
     label: 'Tranquila y segura',
-    color: 'text-emerald-400',
-    border: 'border-emerald-500/40',
-    bg: 'bg-emerald-500/10',
+    color: 'text-[#4F6E52]',
+    border: 'border-[#CFE0CF]',
+    bg: 'bg-[#EEF4EE]',
     image: '/wife/happy.webp',
     lines: [
       'Te preparó té mientras revisabas tus apuntes. "No necesitamos lujos, {user}. Con verte aquí y saber que estamos bien me basta."',
@@ -50,9 +50,9 @@ export const WIFE_STATES = {
   },
   shy: {
     label: 'Emocionada / tímida',
-    color: 'text-pink-400',
-    border: 'border-pink-500/40',
-    bg: 'bg-pink-500/10',
+    color: 'text-[#B36255]',
+    border: 'border-[#EED2CD]',
+    bg: 'bg-[#FBF0EE]',
     image: '/wife/shy.webp',
     lines: [
       '"No tenías que esforzarte tanto por mí, {user}…" Se sonroja un poco y no deja de mirar cómo te preocupas por cada detalle.',
@@ -61,9 +61,9 @@ export const WIFE_STATES = {
   },
   surprised: {
     label: 'Sorprendida',
-    color: 'text-cyan-400',
-    border: 'border-cyan-500/40',
-    bg: 'bg-cyan-500/10',
+    color: 'text-[#8C6D3F]',
+    border: 'border-[#E9DCC3]',
+    bg: 'bg-[#FAF4E8]',
     image: '/wife/surprised.webp',
     lines: [
       '"¿Todo esto lo conseguiste tú solo estudiando, {user}?" Te mira con los ojos abiertos, genuinamente impresionada.',
@@ -72,9 +72,9 @@ export const WIFE_STATES = {
   },
   sleepy: {
     label: 'Con sueño',
-    color: 'text-indigo-300',
-    border: 'border-indigo-500/40',
-    bg: 'bg-indigo-500/10',
+    color: 'text-[#6A6575]',
+    border: 'border-[#DCD9E3]',
+    bg: 'bg-[#F3F1F6]',
     image: '/wife/sleepy.webp',
     lines: [
       'Se frota los ojos frente al escritorio. "Ya es tarde, {user}… ¿hacemos solo una lección más y nos dormimos?"',
@@ -83,9 +83,9 @@ export const WIFE_STATES = {
   },
   hungry: {
     label: 'Con hambre',
-    color: 'text-amber-400',
-    border: 'border-amber-500/40',
-    bg: 'bg-amber-500/10',
+    color: 'text-[#9A6B2F]',
+    border: 'border-[#EAD8BE]',
+    bg: 'bg-[#FAF2E6]',
     image: '/wife/worried.webp',
     lines: [
       'No te quiere preocupar, pero se nota que no ha comido bien. "Estudia tranquilo, {user}, yo aguanto un poco más."',
@@ -94,9 +94,9 @@ export const WIFE_STATES = {
   },
   insecure: {
     label: 'Preocupada por el hogar',
-    color: 'text-amber-400',
-    border: 'border-amber-500/40',
-    bg: 'bg-amber-500/10',
+    color: 'text-[#9A6B2F]',
+    border: 'border-[#EAD8BE]',
+    bg: 'bg-[#FAF2E6]',
     image: '/wife/worried.webp',
     lines: [
       'Se quedó mirando la cuenta de la luz y el alquiler. "Confío en ti, {user}, solo me da miedo que nos falte lo básico."',
@@ -105,9 +105,9 @@ export const WIFE_STATES = {
   },
   sick: {
     label: 'Enferma / débil',
-    color: 'text-rose-400',
-    border: 'border-rose-500/40',
-    bg: 'bg-rose-500/10',
+    color: 'text-[#A84E4E]',
+    border: 'border-[#EACCCC]',
+    bg: 'bg-[#F9EDED]',
     image: '/wife/sick.webp',
     lines: [
       'Tiene fiebre y está abrigada en la cama. "Perdón por darte otro gasto, {user}… solo quédate un rato cerca."',
