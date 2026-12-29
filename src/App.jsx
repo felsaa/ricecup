@@ -37,6 +37,7 @@ import { MENTORS } from './data/mentors';
 import { ONBOARDING_STEPS, COMPLEMENT_SUGGESTIONS } from './data/onboarding';
 import { DAILY_STIMULI } from './data/dailyStimuli';
 import { UNITS } from './data/curriculum';
+import { COMPANION, getCompanionState } from './data/companion';
 
 const STORAGE_KEY = 'ricecup_mobile_v5';
 const LEGACY_KEY = 'ricecup_mobile_v4';
@@ -105,7 +106,6 @@ function loadInitialStore() {
         return parsed;
       }
     }
-    // Migración automática desde v4 si existe
     const legacyRaw = localStorage.getItem(LEGACY_KEY);
     if (legacyRaw) {
       const leg = JSON.parse(legacyRaw);
@@ -135,7 +135,6 @@ function loadInitialStore() {
   return { activeProfileId: 'default', profiles: { default: initial } };
 }
 
-// Normaliza lecciones antiguas y nuevas al mismo formato riguroso
 function normalizeSlides(lesson) {
   if (Array.isArray(lesson.learnSlides) && lesson.learnSlides.length > 0) {
     return lesson.learnSlides;
@@ -205,6 +204,7 @@ export default function App() {
   const [pickedMulti, setPickedMulti] = useState([]);
   const [checked, setChecked] = useState(false);
   const [lastWasCorrect, setLastWasCorrect] = useState(false);
+  const [showQuitConfirm, setShowQuitConfirm] = useState(false);
 
   // Daily stimulus
   const [stimulusIdx, setStimulusIdx] = useState(0);
@@ -324,6 +324,8 @@ export default function App() {
     activeProfile.lastActiveDate === getTodayStr() ? activeProfile.dailyXpToday || 0 : 0;
   const dailyGoalPct = Math.min(100, Math.round((dailyXpToday / currentGoalObj.targetXp) * 100));
 
+  const companionState = getCompanionState(activeProfile, currentGoalObj.targetXp);
+
   const isLessonUnlocked = (lessonId) => {
     const idx = allLessonIds.indexOf(lessonId);
     if (idx <= 0) return true;
@@ -343,6 +345,7 @@ export default function App() {
     setPickedMulti([]);
     setChecked(false);
     setLastWasCorrect(false);
+    setShowQuitConfirm(false);
     setLessonPhase(slides.length > 0 ? 'learn' : 'quiz');
   };
 
@@ -388,10 +391,10 @@ export default function App() {
     setLastWasCorrect(false);
   };
 
-  // --- ONBOARDING (CON IDENTIDAD Y META DIARIA) ---
+  // --- ONBOARDING ---
   const cal = activeProfile.calibration;
   if (!cal.onboarded) {
-    const totalSteps = ONBOARDING_STEPS.length + 1; // +1 para paso final de Meta Diaria / Perfil
+    const totalSteps = ONBOARDING_STEPS.length + 1;
     const isFinalMetaStep = stepIdx === ONBOARDING_STEPS.length;
     const step = !isFinalMetaStep ? ONBOARDING_STEPS[stepIdx] : null;
     const pool = step
@@ -629,7 +632,6 @@ export default function App() {
                 )}
               </>
             ) : (
-              /* PASO FINAL: PERFIL & META DIARIA */
               <div className="space-y-4">
                 <div>
                   <h1 className="text-lg font-bold leading-snug">Identidad y Meta Diaria</h1>
@@ -765,6 +767,22 @@ export default function App() {
         <main className="flex-1 overflow-y-auto px-4 py-3.5 space-y-5">
           {tab === 'route' && (
             <>
+              {/* BURBUJA DE LA COMPANION (ADA) */}
+              <div
+                className={`p-3 rounded-2xl border ${companionState.bg} ${companionState.border} flex items-start gap-2.5`}
+              >
+                <div className="text-xl shrink-0 leading-none mt-0.5">{companionState.emoji}</div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-extrabold text-zinc-100">{companionState.name}</span>
+                    <span className={`text-[10px] font-bold ${companionState.text}`}>
+                      {companionState.label}
+                    </span>
+                  </div>
+                  <p className="text-xs text-zinc-300 leading-snug mt-0.5">{companionState.line}</p>
+                </div>
+              </div>
+
               <div className="p-3 rounded-2xl bg-zinc-900/70 border border-zinc-800 space-y-1.5">
                 <div className="flex items-center justify-between text-[11px]">
                   <span className="text-zinc-300 font-semibold flex items-center gap-1.5">
@@ -1053,10 +1071,8 @@ export default function App() {
             </div>
           )}
 
-          {/* NUEVA PESTAÑA: PERFIL */}
           {tab === 'profile' && (
             <div className="space-y-4">
-              {/* Tarjeta de identidad */}
               <div className="p-4 rounded-3xl bg-zinc-900 border border-zinc-800 flex flex-col items-center text-center relative">
                 <button
                   onClick={() => setEditingProfile((v) => !v)}
@@ -1097,7 +1113,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Editor desplegable de perfil */}
               {editingProfile && (
                 <div className="p-4 rounded-2xl bg-zinc-900/80 border border-zinc-800 space-y-3">
                   <div className="text-xs font-bold text-zinc-300">Editar identidad</div>
@@ -1163,7 +1178,6 @@ export default function App() {
                 </div>
               )}
 
-              {/* Meta diaria */}
               <div className="p-3.5 rounded-2xl bg-zinc-900/70 border border-zinc-800 space-y-2.5">
                 <div className="text-xs font-bold flex items-center gap-1.5 text-zinc-200">
                   <Clock size={13} className="text-cyan-400" /> Meta diaria de estudio
@@ -1189,7 +1203,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Gestión multi-perfil */}
               <div className="p-3.5 rounded-2xl bg-zinc-900/70 border border-zinc-800 space-y-2.5">
                 <div className="text-xs font-bold text-zinc-200">Perfiles locales</div>
                 <div className="space-y-1.5">
@@ -1236,7 +1249,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Backup JSON y recalibrar */}
               <div className="space-y-2">
                 <div className="grid grid-cols-2 gap-2">
                   <button
@@ -1278,7 +1290,13 @@ export default function App() {
           <div className="absolute inset-0 bg-zinc-950 z-30 flex flex-col p-3.5 overflow-hidden">
             <div className="flex items-center gap-2.5 mb-3 shrink-0">
               <button
-                onClick={() => setActiveLesson(null)}
+                onClick={() => {
+                  if (lessonPhase === 'summary') {
+                    setActiveLesson(null);
+                  } else {
+                    setShowQuitConfirm(true);
+                  }
+                }}
                 className="p-1.5 rounded-xl bg-zinc-900 text-zinc-400"
               >
                 <XCircle size={19} />
@@ -1542,6 +1560,38 @@ export default function App() {
                 >
                   Volver a la ruta
                 </button>
+              </div>
+            )}
+
+            {/* MODAL DE CONFIRMACIÓN DE SALIDA (ADA) */}
+            {showQuitConfirm && (
+              <div className="absolute inset-0 bg-black/80 backdrop-blur-sm z-40 flex items-center justify-center p-5">
+                <div className="w-full max-w-xs p-5 rounded-3xl bg-zinc-900 border border-rose-500/40 text-center space-y-3 shadow-2xl">
+                  <div className="text-3xl">😒💢</div>
+                  <h3 className="text-base font-extrabold text-zinc-100 leading-snug">
+                    {COMPANION.quitConfirm.title}
+                  </h3>
+                  <p className="text-xs text-zinc-400 leading-relaxed">
+                    {COMPANION.quitConfirm.body}
+                  </p>
+                  <div className="flex flex-col gap-2 pt-2">
+                    <button
+                      onClick={() => setShowQuitConfirm(false)}
+                      className="w-full py-2.5 rounded-2xl bg-emerald-500 text-zinc-950 font-bold text-sm"
+                    >
+                      {COMPANION.quitConfirm.stay}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setShowQuitConfirm(false);
+                        setActiveLesson(null);
+                      }}
+                      className="w-full py-2.5 rounded-2xl bg-zinc-950 border border-zinc-800 text-rose-400 font-semibold text-xs"
+                    >
+                      {COMPANION.quitConfirm.leave}
+                    </button>
+                  </div>
+                </div>
               </div>
             )}
           </div>
