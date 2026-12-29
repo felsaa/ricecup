@@ -4,17 +4,11 @@ import {
   Map as MapIcon,
   Play,
   Users,
-  Sparkles,
-  CheckCircle2,
   XCircle,
-  RotateCcw,
-  RefreshCw,
   ShieldAlert,
   BookOpen,
   ChevronRight,
   ChevronLeft,
-  Plus,
-  Trash2,
   MessageSquare,
   Brain,
   Terminal,
@@ -36,12 +30,33 @@ import {
 } from 'lucide-react';
 
 import { MENTORS } from './data/mentors';
-import { ONBOARDING_STEPS, COMPLEMENT_SUGGESTIONS } from './data/onboarding';
 import { DAILY_STIMULI } from './data/dailyStimuli';
 import { UNITS } from './data/curriculum';
 import { HOME_ITEMS, WIFE_STATES, getWifeMood, applyDailyDecay } from './data/companion';
 
 const STORAGE_KEY = 'ricecup_home_v6';
+
+const INTRO_SCENES = [
+  {
+    image: '/wife/worried.webp',
+    tag: 'Prólogo · 1/3',
+    title: 'Empezar desde cero',
+    text: 'El dinero apenas alcanza y la pieza se enfría por las noches. No tienes influencias ni suerte de sobra, pero entiendes cómo piensan las máquinas… y tienes a la persona más noble del mundo a tu lado.',
+  },
+  {
+    image: '/wife/happy.webp',
+    tag: 'Prólogo · 2/3',
+    title: 'Una promesa simple',
+    text: 'Cada lección que domines te dará sustento para el alquiler, la comida y su tranquilidad. No se trata de acumular puntos: se trata de construir un hogar donde ella pueda dormir sin miedo.',
+  },
+  {
+    image: '/wife/shy.webp',
+    tag: 'Prólogo · 3/3',
+    title: 'Antes de empezar',
+    text: '“Prometo cuidarte mientras estudias, y celebrar cada pequeño paso contigo. ¿Cómo quieres que te llame?”',
+    isForm: true,
+  },
+];
 
 function getTodayStr() {
   return new Date().toISOString().slice(0, 10);
@@ -57,12 +72,6 @@ function createInitialState() {
     completedLessons: [],
     completedStimuli: [],
     affinity: { sofia: 30, mateo: 25, elena: 20, tomas: 20 },
-    calibration: {
-      selectedOpts: [],
-      discardedOpts: [],
-      customItems: [],
-      complements: ['english'],
-    },
     home: {
       funds: 30,
       rentDueDays: 7,
@@ -150,14 +159,12 @@ function clamp(v) {
 export default function App() {
   const [data, setData] = useState(loadState);
   const [tab, setTab] = useState('home');
-  const [stepIdx, setStepIdx] = useState(0);
-  const [useAltPool, setUseAltPool] = useState({});
-  const [customNote, setCustomNote] = useState('');
+  const [introIdx, setIntroIdx] = useState(0);
   const [importMsg, setImportMsg] = useState('');
   const [imgError, setImgError] = useState(false);
   const fileInputRef = useRef(null);
 
-  // Mecánica 1: Reacción temporal al usar/comprar un objeto
+  // Reacción temporal al usar/comprar un objeto
   const [tempReaction, setTempReaction] = useState(null);
   const reactionTimerRef = useRef(null);
 
@@ -374,7 +381,7 @@ export default function App() {
     reader.onload = (ev) => {
       try {
         const parsed = JSON.parse(ev.target.result);
-        if (parsed?.home && parsed?.calibration) {
+        if (parsed?.home?.stats) {
           setData(parsed);
           setImportMsg('Respaldo cargado.');
         } else {
@@ -388,19 +395,9 @@ export default function App() {
     reader.readAsText(file);
   };
 
-  // --- ONBOARDING CÁLIDO ---
+  // --- PRÓLOGO NARRATIVO ---
   if (!data.onboarded) {
-    const cal = data.calibration;
-    const totalSteps = ONBOARDING_STEPS.length + 1;
-    const isLoreStep = stepIdx === ONBOARDING_STEPS.length;
-    const step = !isLoreStep ? ONBOARDING_STEPS[stepIdx] : null;
-    const pool = step
-      ? useAltPool[step.id]
-        ? [...step.options, ...step.altPool]
-        : step.options
-      : [];
-    const visibleOptions = pool.filter((o) => !cal.discardedOpts.includes(o.id));
-    const hiddenOptions = pool.filter((o) => cal.discardedOpts.includes(o.id));
+    const scene = INTRO_SCENES[introIdx] || INTRO_SCENES[0];
 
     return (
       <div className="h-dvh overflow-hidden bg-[#EDE6DA] text-[#3E362E] flex items-center justify-center p-0 sm:p-4">
@@ -413,274 +410,67 @@ export default function App() {
               <span className="font-bold tracking-tight text-base text-[#3E362E]">RiceCup</span>
             </div>
             <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-[#EFE8DB] text-[#6B6054] border border-[#DFD5C5]">
-              {stepIdx + 1}/{totalSteps}
+              {scene.tag}
             </span>
           </div>
 
-          <div className="flex-1 overflow-y-auto px-4 py-3.5 space-y-4">
-            {!isLoreStep ? (
-              <>
-                <div>
-                  <h1 className="text-lg font-bold leading-snug text-[#3E362E]">{step.title}</h1>
-                  <p className="text-xs text-[#7A6F63] mt-1">{step.subtitle}</p>
-                </div>
-
-                <div className="space-y-2">
-                  {visibleOptions.map((opt) => {
-                    const isSelected = cal.selectedOpts.includes(opt.id);
-                    return (
-                      <div
-                        key={opt.id}
-                        className={`flex items-center justify-between gap-2 p-3 rounded-2xl border transition ${
-                          isSelected
-                            ? 'bg-[#EEF4EE] border-[#86A888]'
-                            : 'bg-[#FFFCF7] border-[#E6DDD0]'
-                        }`}
-                      >
-                        <button
-                          onClick={() =>
-                            setData((p) => ({
-                              ...p,
-                              calibration: {
-                                ...p.calibration,
-                                selectedOpts: p.calibration.selectedOpts.includes(opt.id)
-                                  ? p.calibration.selectedOpts.filter((x) => x !== opt.id)
-                                  : [...p.calibration.selectedOpts, opt.id],
-                              },
-                            }))
-                          }
-                          className="flex-1 text-left"
-                        >
-                          <span className="text-[10px] uppercase tracking-wider text-[#8C7F72] font-semibold">
-                            {opt.tag}
-                          </span>
-                          <div className="text-sm font-medium mt-0.5 text-[#3E362E]">{opt.label}</div>
-                        </button>
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            onClick={() =>
-                              setData((p) => ({
-                                ...p,
-                                calibration: {
-                                  ...p.calibration,
-                                  selectedOpts: p.calibration.selectedOpts.includes(opt.id)
-                                    ? p.calibration.selectedOpts.filter((x) => x !== opt.id)
-                                    : [...p.calibration.selectedOpts, opt.id],
-                                },
-                              }))
-                            }
-                            className={`p-1.5 rounded-xl border ${
-                              isSelected
-                                ? 'bg-[#6F8F72] text-[#FFFCF7] border-[#6F8F72]'
-                                : 'bg-[#F6F1E7] text-[#8C7F72] border-[#E2D8C8]'
-                            }`}
-                          >
-                            <CheckCircle2 size={15} />
-                          </button>
-                          <button
-                            onClick={() =>
-                              setData((p) => ({
-                                ...p,
-                                calibration: {
-                                  ...p.calibration,
-                                  selectedOpts: p.calibration.selectedOpts.filter((x) => x !== opt.id),
-                                  discardedOpts: p.calibration.discardedOpts.includes(opt.id)
-                                    ? p.calibration.discardedOpts
-                                    : [...p.calibration.discardedOpts, opt.id],
-                                },
-                              }))
-                            }
-                            className="p-1.5 rounded-xl bg-[#F6F1E7] text-[#9A8E82] hover:text-[#B36255] border border-[#E2D8C8]"
-                          >
-                            <Trash2 size={15} />
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  {!useAltPool[step.id] && (
-                    <button
-                      onClick={() => setUseAltPool((prev) => ({ ...prev, [step.id]: true }))}
-                      className="text-xs px-3 py-1.5 rounded-xl bg-[#FFFCF7] border border-[#E6DDD0] text-[#5B775E] flex items-center gap-1.5 font-medium"
-                    >
-                      <RefreshCw size={12} /> Dame otras alternativas
-                    </button>
-                  )}
-                  {hiddenOptions.length > 0 && (
-                    <div className="w-full p-2.5 rounded-2xl bg-[#EFE8DB]/60 border border-[#E2D8C8] space-y-1.5">
-                      <div className="text-[11px] text-[#7A6F63] flex items-center gap-1.5">
-                        <RotateCcw size={12} /> Descartadas (toca para rescatar):
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {hiddenOptions.map((h) => (
-                          <button
-                            key={h.id}
-                            onClick={() =>
-                              setData((p) => ({
-                                ...p,
-                                calibration: {
-                                  ...p.calibration,
-                                  discardedOpts: p.calibration.discardedOpts.filter((x) => x !== h.id),
-                                },
-                              }))
-                            }
-                            className="text-xs px-2 py-1 rounded-lg bg-[#FFFCF7] border border-[#DDD3C3] text-[#52483E]"
-                          >
-                            + {h.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                <div className="space-y-1.5 pt-2 border-t border-[#E6DDD0]">
-                  <label className="text-xs text-[#7A6F63] block">
-                    ¿Hay algo más que quieras añadir por tu cuenta?
-                  </label>
-                  <div className="flex gap-2">
-                    <input
-                      value={customNote}
-                      onChange={(e) => setCustomNote(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && customNote.trim()) {
-                          setData((p) => ({
-                            ...p,
-                            calibration: {
-                              ...p.calibration,
-                              customItems: [...p.calibration.customItems, customNote.trim()],
-                            },
-                          }));
-                          setCustomNote('');
-                        }
-                      }}
-                      placeholder="Ej. Linux, redes, electricidad..."
-                      className="flex-1 bg-[#FFFCF7] border border-[#DDD3C3] rounded-xl px-3 py-2 text-sm text-[#3E362E] outline-none focus:border-[#6F8F72]"
-                    />
-                    <button
-                      onClick={() => {
-                        if (!customNote.trim()) return;
-                        setData((p) => ({
-                          ...p,
-                          calibration: {
-                            ...p.calibration,
-                            customItems: [...p.calibration.customItems, customNote.trim()],
-                          },
-                        }));
-                        setCustomNote('');
-                      }}
-                      className="px-3 rounded-xl bg-[#EFE8DB] text-[#3E362E] border border-[#DDD3C3]"
-                    >
-                      <Plus size={16} />
-                    </button>
-                  </div>
-                  {cal.customItems.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {cal.customItems.map((it, i) => (
-                        <span
-                          key={i}
-                          className="text-xs px-2.5 py-0.5 rounded-lg bg-[#EEF4EE] text-[#4F6E52] border border-[#CFE0CF]"
-                        >
-                          {it}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {stepIdx === ONBOARDING_STEPS.length - 1 && (
-                  <div className="space-y-2 pt-2 border-t border-[#E6DDD0]">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-[#9A6B2F]">
-                      <Sparkles size={13} /> Complementos sugeridos
-                    </div>
-                    <div className="space-y-1.5">
-                      {COMPLEMENT_SUGGESTIONS.map((c) => {
-                        const active = cal.complements.includes(c.id);
-                        return (
-                          <button
-                            key={c.id}
-                            onClick={() =>
-                              setData((p) => ({
-                                ...p,
-                                calibration: {
-                                  ...p.calibration,
-                                  complements: p.calibration.complements.includes(c.id)
-                                    ? p.calibration.complements.filter((x) => x !== c.id)
-                                    : [...p.calibration.complements, c.id],
-                                },
-                              }))
-                            }
-                            className={`w-full text-left p-2.5 rounded-2xl border transition ${
-                              active
-                                ? 'bg-[#FAF2E6] border-[#D9B886]'
-                                : 'bg-[#FFFCF7] border-[#E6DDD0]'
-                            }`}
-                          >
-                            <div className="text-sm font-medium text-[#3E362E]">{c.label}</div>
-                            <div className="text-[11px] text-[#7A6F63] mt-0.5">{c.why}</div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="space-y-4 py-2">
-                <div className="p-4 rounded-3xl bg-[#FFFCF7] border border-[#E6DDD0] space-y-2 shadow-sm">
-                  <div className="text-[11px] uppercase tracking-wider text-[#6F8F72] font-bold">
-                    Nuestro hogar
-                  </div>
-                  <p className="text-sm text-[#4D4339] leading-relaxed italic">
-                    “Sé que no tenemos mucho y que a veces el dinero no alcanza. Pero amo cómo te brillan los ojos cuando entiendes las máquinas. Vamos a salir adelante juntos.”
-                  </p>
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-xs text-[#5A4F44] font-semibold">
-                    “¿Cómo quieres que te llame?” (Tu nombre)
-                  </label>
-                  <input
-                    value={data.userName}
-                    onChange={(e) => setData((p) => ({ ...p, userName: e.target.value }))}
-                    placeholder="Ej. Felipe"
-                    className="w-full bg-[#FFFCF7] border border-[#DDD3C3] rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#6F8F72]"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-xs text-[#5A4F44] font-semibold">
-                    ¿Cuál es el nombre de tu esposa?
-                  </label>
-                  <input
-                    value={data.wifeName}
-                    onChange={(e) => setData((p) => ({ ...p, wifeName: e.target.value }))}
-                    placeholder="Su nombre..."
-                    className="w-full bg-[#FFFCF7] border border-[#DDD3C3] rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#C97D6E]"
-                  />
-                </div>
+          <div className="flex-1 overflow-y-auto px-4 py-4 flex flex-col justify-between gap-4">
+            <div className="space-y-4">
+              <div className="w-full h-80 rounded-3xl overflow-hidden bg-[#E5DDD1] border border-[#DDD3C3] shadow-sm">
+                <img
+                  src={scene.image}
+                  alt="Prólogo"
+                  className="w-full h-full object-cover object-[50%_20%]"
+                />
               </div>
-            )}
+
+              <div className="p-4 rounded-3xl bg-[#FFFCF7] border border-[#E6DDD0] space-y-2 shadow-sm">
+                <h1 className="text-lg font-extrabold text-[#3E362E]">{scene.title}</h1>
+                <p className="text-sm text-[#4D4339] leading-relaxed italic">{scene.text}</p>
+              </div>
+
+              {scene.isForm && (
+                <div className="space-y-3 pt-1">
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-[#5A4F44] font-semibold">Tu nombre</label>
+                    <input
+                      value={data.userName}
+                      onChange={(e) => setData((p) => ({ ...p, userName: e.target.value }))}
+                      placeholder="Ej. Felipe"
+                      className="w-full bg-[#FFFCF7] border border-[#DDD3C3] rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#6F8F72]"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-[#5A4F44] font-semibold">
+                      El nombre de tu esposa
+                    </label>
+                    <input
+                      value={data.wifeName}
+                      onChange={(e) => setData((p) => ({ ...p, wifeName: e.target.value }))}
+                      placeholder="Su nombre..."
+                      className="w-full bg-[#FFFCF7] border border-[#DDD3C3] rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#C97D6E]"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="p-3 border-t border-[#E6DDD0] bg-[#FFFCF7] shrink-0 flex gap-2">
-            {stepIdx > 0 && (
+            {introIdx > 0 && (
               <button
-                onClick={() => setStepIdx((s) => s - 1)}
+                onClick={() => setIntroIdx((s) => s - 1)}
                 className="px-3.5 py-3 rounded-2xl bg-[#F6F1E7] border border-[#DDD3C3] text-[#52483E] font-bold text-sm"
               >
                 <ChevronLeft size={18} />
               </button>
             )}
-            {!isLoreStep ? (
+            {!scene.isForm ? (
               <button
-                onClick={() => setStepIdx((s) => s + 1)}
+                onClick={() => setIntroIdx((s) => s + 1)}
                 className="flex-1 py-3 rounded-2xl bg-[#6F8F72] text-[#FFFCF7] font-bold text-sm flex items-center justify-center gap-2 shadow-sm"
               >
-                Siguiente paso <ChevronRight size={17} />
+                Continuar <ChevronRight size={17} />
               </button>
             ) : (
               <button
@@ -1009,7 +799,7 @@ export default function App() {
             </div>
           )}
 
-          {/* PESTAÑA HOGAR CON LAS 3 MECÁNICAS */}
+          {/* PESTAÑA HOGAR */}
           {tab === 'home' && (
             <div className="space-y-4">
               <div className={`p-3.5 rounded-3xl border ${activeMood.bg} ${activeMood.border} space-y-3 shadow-sm transition-colors duration-300`}>
@@ -1040,7 +830,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Mecánica 2: Contador de días para el alquiler */}
               <div
                 className={`p-3 rounded-2xl border flex items-center justify-between gap-2 shadow-sm ${
                   rentDueDays <= 2
