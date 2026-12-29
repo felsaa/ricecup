@@ -38,6 +38,7 @@ import { ONBOARDING_STEPS, COMPLEMENT_SUGGESTIONS } from './data/onboarding';
 import { DAILY_STIMULI } from './data/dailyStimuli';
 import { UNITS } from './data/curriculum';
 import { COMPANION, getCompanionState } from './data/companion';
+import AdaAvatar from './components/AdaAvatar';
 
 const STORAGE_KEY = 'ricecup_mobile_v5';
 const LEGACY_KEY = 'ricecup_mobile_v4';
@@ -767,11 +768,11 @@ export default function App() {
         <main className="flex-1 overflow-y-auto px-4 py-3.5 space-y-5">
           {tab === 'route' && (
             <>
-              {/* BURBUJA DE LA COMPANION (ADA) */}
+              {/* BURBUJA DE LA COMPANION (ADA) CON AVATAR VECTORIAL */}
               <div
-                className={`p-3 rounded-2xl border ${companionState.bg} ${companionState.border} flex items-start gap-2.5`}
+                className={`p-3 rounded-2xl border ${companionState.bg} ${companionState.border} flex items-center gap-3`}
               >
-                <div className="text-xl shrink-0 leading-none mt-0.5">{companionState.emoji}</div>
+                <AdaAvatar mood={companionState.key} size={46} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-extrabold text-zinc-100">{companionState.name}</span>
@@ -1567,7 +1568,9 @@ export default function App() {
             {showQuitConfirm && (
               <div className="absolute inset-0 bg-black/80 backdrop-blur-sm z-40 flex items-center justify-center p-5">
                 <div className="w-full max-w-xs p-5 rounded-3xl bg-zinc-900 border border-rose-500/40 text-center space-y-3 shadow-2xl">
-                  <div className="text-3xl">😒💢</div>
+                  <div className="flex justify-center">
+                    <AdaAvatar mood="needy" size={64} />
+                  </div>
                   <h3 className="text-base font-extrabold text-zinc-100 leading-snug">
                     {COMPANION.quitConfirm.title}
                   </h3>
