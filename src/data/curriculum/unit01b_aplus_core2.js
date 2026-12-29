@@ -1,0 +1,117 @@
+export const unit01b = {
+  id: 'u1b',
+  number: 'UNIDAD 1B',
+  title: 'CompTIA A+ Core 2 (220-1202)',
+  subtitle: 'Sistemas Operativos, Seguridad & Procedimientos',
+  color: 'from-teal-600 to-cyan-700',
+  accent: 'teal',
+  mentorId: 'mateo',
+  lessons: [
+    {
+      id: 'u1b-l1',
+      objectiveCode: '1.1',
+      type: 'lesson',
+      title: 'Fin de Vida (EOL) en Sistemas Operativos',
+      offset: 'center',
+      xp: 25,
+      learn: {
+        heading: 'El peligro real de usar software EOL',
+        body: 'Cuando un OS alcanza su fecha EOL (End-of-Life), el equipo sigue encendiendo y los usuarios pueden iniciar sesión, pero el fabricante deja de liberar parches de seguridad. Eso deja la puerta abierta a vulnerabilidades sin corrección.',
+        example: 'EOL = Sin actualizaciones de seguridad ni soporte oficial.',
+      },
+      quiz: {
+        question: '¿Qué describe mejor lo que ocurre cuando un sistema operativo alcanza su fecha EOL?',
+        options: [
+          'Los usuarios ya no pueden iniciar sesión.',
+          'Se dejan de lanzar actualizaciones de seguridad.',
+          'El sistema borra todos los archivos del usuario.',
+        ],
+        correct: 1,
+      },
+    },
+    {
+      id: 'u1b-l2',
+      objectiveCode: '1.3 / 1.7',
+      type: 'lesson',
+      title: 'Dominio vs Workgroup',
+      offset: 'left',
+      xp: 25,
+      learn: {
+        heading: 'Acceso centralizado en empresas',
+        body: 'En un Workgroup cada PC gestiona sus propios usuarios y permisos. En un Dominio (Active Directory), las identidades, políticas de grupo (GPO) y acceso a recursos de red se administran de forma centralizada.',
+        example: 'Estación nueva sin acceso a carpetas de red → Verificar que esté unida al dominio.',
+      },
+      quiz: {
+        question: 'Un usuario no puede acceder a los recursos de la empresa desde su estación de trabajo nueva, aunque sí podía en la anterior. ¿Qué debe hacer el técnico?',
+        options: [
+          'Darle la cuenta de administrador local.',
+          'Desactivar el firewall.',
+          'Unir la estación de trabajo al dominio de la empresa.',
+        ],
+        correct: 2,
+      },
+    },
+    {
+      id: 'u1b-l3',
+      objectiveCode: '2.4 / 2.5',
+      type: 'lesson',
+      title: 'Malware y Amenazas Internas',
+      offset: 'right',
+      xp: 30,
+      learn: {
+        heading: 'Keyloggers e Insider Threats',
+        body: 'Un Keylogger registra todo lo que teclea el usuario (credenciales, tarjetas). Un Ransomware cifra archivos para pedir rescate. Y cuando un propio empleado sabotea o borra datos deliberadamente, hablamos de una amenaza interna (Insider Threat).',
+        example: 'Registra teclas → Keylogger  |  Empleado borra datos a propósito → Insider Threat',
+      },
+      quiz: {
+        question: '¿Qué tipo de malware está diseñado específicamente para registrar las credenciales y pulsaciones de teclado de un usuario?',
+        options: ['Keylogger', 'Ransomware', 'Rootkit', 'Adware'],
+        correct: 0,
+      },
+    },
+    {
+      id: 'u1b-l4',
+      objectiveCode: '4.2',
+      type: 'lesson',
+      title: 'Gestión de Cambios (Change Management)',
+      offset: 'left',
+      xp: 30,
+      learn: {
+        heading: 'No toques producción sin medir el impacto',
+        body: 'Antes de migrar una aplicación crítica durante una ventana de mantenimiento, se realiza una evaluación de riesgo (Risk Assessment), se define un plan de rollback (marcha atrás) y se obtiene aprobación del comité de cambios.',
+        example: 'Cambio seguro = Risk Assessment + Backup + Rollback Plan.',
+      },
+      quiz: {
+        question: 'Antes de migrar una aplicación crítica, ¿qué herramienta te ayuda a determinar el impacto potencial para el negocio?',
+        options: [
+          'Aceptación del usuario final únicamente.',
+          'Evaluación de riesgos (Risk assessment).',
+          'Desactivar el antivirus.',
+        ],
+        correct: 1,
+      },
+    },
+    {
+      id: 'u1b-chest',
+      objectiveCode: '4.4',
+      type: 'chest',
+      title: 'Caso Real: Seguridad ESD y garantía',
+      offset: 'center',
+      xp: 65,
+      learn: {
+        heading: 'Desafío CompTIA A+ Core 2',
+        body: 'Reemplazas una placa madre defectuosa de una laptop bajo garantía y debes enviarla de vuelta al fabricante en condiciones seguras.',
+        example: 'ESD (Descarga Electrostática) puede dañar componentes incluso sin que sientas chispas.',
+      },
+      quiz: {
+        question: 'Tras retirar la placa madre antigua e instalar la nueva, ¿qué debes hacer con la pieza defectuosa antes de enviarla?',
+        options: [
+          'Guardarla en una bolsa plástica común.',
+          'Colocarla dentro de una bolsa antiestática para su envío.',
+          'Soplarla con aire comprimido y dejarla suelta en la caja.',
+        ],
+        correct: 1,
+      },
+    },
+  ],
+};
