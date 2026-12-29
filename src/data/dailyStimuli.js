@@ -1,0 +1,32 @@
+export const DAILY_STIMULI = [
+  {
+    id: 's1',
+    type: 'Active Recall',
+    mentorId: 'sofia',
+    badgeColor: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30',
+    prompt: 'Sin mirar apuntes: ¿qué puerto usa HTTPS por defecto y cuál usa SSH?',
+    hint: 'Uno cifra tráfico web; el otro abre tu terminal remota.',
+    answer: 'HTTPS usa el puerto 443/TCP y SSH usa el puerto 22/TCP.',
+    xp: 25,
+  },
+  {
+    id: 's2',
+    type: 'Método Feynman',
+    mentorId: 'mateo',
+    badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+    prompt: 'Explícale en una frase a alguien no técnico qué es un DNS.',
+    hint: 'Piensa en la agenda de contactos de tu teléfono.',
+    answer: 'Es la agenda de Internet: traduces un nombre fácil (google.com) a su número de teléfono real (dirección IP).',
+    xp: 30,
+  },
+  {
+    id: 's3',
+    type: 'Boost de Idioma',
+    mentorId: 'elena',
+    badgeColor: 'bg-violet-500/20 text-violet-300 border-violet-500/30',
+    prompt: 'En un post-mortem en inglés, ¿qué significa "Root Cause Analysis (RCA)"?',
+    hint: 'Es el núcleo de por qué ocurrió un incidente.',
+    answer: 'Análisis de Causa Raíz: identificar qué originó realmente la falla, no solo el síntoma visible.',
+    xp: 25,
+  },
+];

@@ -13,7 +13,6 @@ import {
   ShieldAlert,
   BookOpen,
   ChevronRight,
-  Award,
   Plus,
   Trash2,
   MessageSquare,
@@ -25,272 +24,12 @@ import {
   Lightbulb,
 } from 'lucide-react';
 
-const MENTORS = [
-  {
-    id: 'sofia',
-    name: 'Sofía Valdés',
-    role: 'SRE Staff Engineer',
-    badge: 'Arquitecta de Caos',
-    avatarBg: 'from-cyan-500 to-blue-700',
-    emoji: '🛡️',
-    bio: '12 años levantando sistemas críticos en producción. Odia los parches temporales y ama los logs claros.',
-    quote: 'Si no lo puedes medir ni reproducir, solo estás rezando.',
-  },
-  {
-    id: 'mateo',
-    name: 'Mateo Rojas',
-    role: 'Tech Recruiter & Estratega',
-    badge: 'Estratega Tech',
-    avatarBg: 'from-emerald-500 to-teal-700',
-    emoji: '🎯',
-    bio: 'Sabe exactamente qué filtran los equipos de contratación y qué habilidades te suben el techo salarial.',
-    quote: 'No necesitas saberlo todo; necesitas demostrar criterio bajo presión.',
-  },
-  {
-    id: 'elena',
-    name: 'Elena K.',
-    role: 'Coach de Inglés Técnico',
-    badge: 'Comunicación Global',
-    avatarBg: 'from-violet-500 to-purple-700',
-    emoji: '🌐',
-    bio: 'Prepara perfiles técnicos para entrevistas remotas, documentación oficial y negociación en inglés.',
-    quote: 'El inglés técnico multiplica tu mercado laboral sin que aprendas otro framework.',
-  },
-  {
-    id: 'tomas',
-    name: 'Tomás Méndez',
-    role: 'Ingeniero OT / Electrónica',
-    badge: 'Campo & Control',
-    avatarBg: 'from-amber-500 to-orange-700',
-    emoji: '⚡',
-    bio: 'Puente entre el mundo físico (tableros, PLC, telemetría) y las redes IT modernas.',
-    quote: 'Cuando un sensor falla en planta, ningún tutorial de YouTube te salva: manda el multímetro.',
-  },
-];
+import { MENTORS } from './data/mentors';
+import { ONBOARDING_STEPS, COMPLEMENT_SUGGESTIONS } from './data/onboarding';
+import { DAILY_STIMULI } from './data/dailyStimuli';
+import { UNITS } from './data/curriculum';
 
-const ONBOARDING_STEPS = [
-  {
-    id: 'scope',
-    title: '¿Qué tipo de problemas te dan energía resolver?',
-    subtitle: 'Paso 1 · Amplio. Descarta lo que odias sin culpa.',
-    options: [
-      { id: 'infra', label: 'Infraestructura, redes y Linux', tag: 'Sistemas' },
-      { id: 'code', label: 'Crear software, APIs y automatizaciones', tag: 'Dev' },
-      { id: 'hardware', label: 'Electrónica, tableros y sensores', tag: 'OT / Campo' },
-      { id: 'data', label: 'Analizar datos, métricas y patrones', tag: 'Datos' },
-    ],
-    altPool: [
-      { id: 'security', label: 'Ciberseguridad ofensiva / defensiva', tag: 'Sec' },
-      { id: 'design', label: 'Diseño de producto y experiencia UX', tag: 'Producto' },
-      { id: 'ops', label: 'Gestión de proyectos y operaciones', tag: 'Ops' },
-    ],
-  },
-  {
-    id: 'environment',
-    title: '¿Dónde te imaginas trabajando mejor?',
-    subtitle: 'Paso 2 · Específico. Afinamos tu entorno real.',
-    options: [
-      { id: 'terminal', label: 'Frente a la terminal / homelab / remoto', tag: 'Remoto' },
-      { id: 'hybrid', label: 'Mitad oficina/remoto y mitad terreno', tag: 'Híbrido' },
-      { id: 'solo', label: 'Independiente / consultoría técnica', tag: 'Freelance' },
-      { id: 'team', label: 'Equipo de ingeniería estructurado', tag: 'Corp' },
-    ],
-    altPool: [
-      { id: 'startup', label: 'Entorno rápido y caótico (startup)', tag: 'Startup' },
-      { id: 'industrial', label: 'Planta industrial o data center físico', tag: 'Campo' },
-      { id: 'research', label: 'Laboratorio, documentación y prototipos', tag: 'I+D' },
-    ],
-  },
-];
-
-const COMPLEMENT_SUGGESTIONS = [
-  { id: 'english', label: 'Inglés técnico (lectura + entrevistas)', why: '+40% empleabilidad remota' },
-  { id: 'networking', label: 'Fundamentos de redes (TCP/IP, DNS)', why: 'Base transversal en TI y OT' },
-  { id: 'storytelling', label: 'Explicar incidentes sin jerga (Feynman)', why: 'Clave para ascender a Senior/Lead' },
-];
-
-// NUEVO: Ruta estructurada por Unidades y Micro-Lecciones (Teoría -> Práctica -> Cofre)
-const UNITS = [
-  {
-    id: 'u1',
-    number: 'UNIDAD 1',
-    title: 'Fundamentos de Redes',
-    subtitle: 'Checkpoint: Soporte TI Base · CompTIA A+',
-    color: 'from-emerald-600 to-teal-700',
-    accent: 'emerald',
-    mentorId: 'mateo',
-    lessons: [
-      {
-        id: 'u1-l1',
-        type: 'lesson',
-        title: '¿Qué es una IP y un Gateway?',
-        offset: 'center',
-        xp: 25,
-        learn: {
-          heading: 'La dirección y la puerta de salida',
-          body: 'Cada equipo en una red tiene una dirección IP (como la numeración de una casa en tu calle). Cuando quiere hablar con alguien fuera de su red local (como Google), le manda el paquete al Gateway (la puerta de salida, normalmente tu router).',
-          example: 'IP local: 192.168.1.50  →  Gateway: 192.168.1.1  →  Internet',
-        },
-        quiz: {
-          question: 'Si tu PC tiene IP local pero no tiene configurado el Gateway, ¿qué pasa?',
-          options: [
-            'Se apaga la tarjeta de red automáticamente.',
-            'Puedes ver equipos de tu red local, pero no salir a Internet.',
-            'Navegas al doble de velocidad porque te saltas el router.',
-          ],
-          correct: 1,
-        },
-      },
-      {
-        id: 'u1-l2',
-        type: 'lesson',
-        title: 'DNS: La agenda de Internet',
-        offset: 'left',
-        xp: 25,
-        learn: {
-          heading: 'Nombres para humanos, números para máquinas',
-          body: 'Los computadores solo entienden direcciones IP (números). El DNS (Domain Name System) traduce nombres fáciles de recordar como "github.com" a su IP real. Si el DNS falla, el internet parece "caído" aunque sí haya conexión.',
-          example: 'Tú escribes: google.com  →  DNS responde: 142.250.190.46',
-        },
-        quiz: {
-          question: 'Un usuario hace ping a 8.8.8.8 y responde, pero el navegador no abre páginas. ¿Qué está fallando?',
-          options: [
-            'El cable de red está desconectado.',
-            'La resolución DNS.',
-            'La fuente de poder del PC.',
-          ],
-          correct: 1,
-        },
-      },
-      {
-        id: 'u1-l3',
-        type: 'lesson',
-        title: 'Puertos esenciales (TCP/UDP)',
-        offset: 'right',
-        xp: 30,
-        learn: {
-          heading: 'La IP es el edificio; el puerto es el departamento',
-          body: 'Un solo servidor puede correr varios servicios a la vez. Los puertos separan cada tráfico: el 22 es para SSH (terminal remota), el 80 es HTTP (web sin cifrar) y el 443 es HTTPS (web cifrada).',
-          example: 'SSH → 22/TCP  |  HTTP → 80/TCP  |  HTTPS → 443/TCP',
-        },
-        quiz: {
-          question: '¿Qué puerto debes abrir si necesitas conectarte por terminal segura (SSH) a un servidor Linux?',
-          options: ['Puerto 22', 'Puerto 80', 'Puerto 443'],
-          correct: 0,
-        },
-      },
-      {
-        id: 'u1-chest',
-        type: 'chest',
-        title: 'Caso Real: La red fantasma',
-        offset: 'center',
-        xp: 60,
-        learn: {
-          heading: 'Desafío de Unidad 1',
-          body: 'Una sucursal pierde acceso al sistema interno después de un corte eléctrico. El switch responde a ping, pero nadie logra abrir las páginas por su nombre.',
-          example: 'Objetivo: Aislar la falla en menos de 2 minutos.',
-        },
-        quiz: {
-          question: 'Aplicando lo que aprendiste en esta unidad, ¿qué compruebas primero?',
-          options: [
-            'Formatear los computadores de la oficina.',
-            'Probar resolución DNS (dig/nslookup) y verificar que el Gateway responda.',
-            'Cambiar todos los cables de red al azar.',
-          ],
-          correct: 1,
-        },
-      },
-    ],
-  },
-  {
-    id: 'u2',
-    number: 'UNIDAD 2',
-    title: 'Linux & Diagnóstico Real',
-    subtitle: 'Checkpoint: SysAdmin Junior · Cisco CCNA',
-    color: 'from-cyan-600 to-blue-700',
-    accent: 'cyan',
-    mentorId: 'sofia',
-    lessons: [
-      {
-        id: 'u2-l1',
-        type: 'lesson',
-        title: 'Logs: Leer antes de adivinar',
-        offset: 'left',
-        xp: 30,
-        learn: {
-          heading: 'La regla de oro en Linux',
-          body: 'En lugar de reiniciar servicios a ciegas, siempre lee los registros (logs). En sistemas modernos con systemd usas "journalctl" para ver qué pasó exactamente antes de que un servicio fallara.',
-          example: 'journalctl -u nginx -n 50  (últimas 50 líneas de nginx)',
-        },
-        quiz: {
-          question: '¿Qué haces primero cuando un servicio web se detiene inesperadamente en Linux?',
-          options: [
-            'Revisar los logs del servicio con journalctl.',
-            'Reinstalar todo el sistema operativo.',
-            'Aumentar el brillo de la pantalla.',
-          ],
-          correct: 0,
-        },
-      },
-      {
-        id: 'u2-chest',
-        type: 'chest',
-        title: 'Caso Histórico: Caída DNS 2021',
-        offset: 'center',
-        xp: 80,
-        learn: {
-          heading: 'Incidente real a escala global',
-          body: 'En 2021, un cambio de configuración rompió las rutas BGP de un gigante tecnológico, dejando inaccesibles incluso las herramientas internas para arreglarlo de forma remota.',
-          example: 'Lección clave de arquitectura SRE.',
-        },
-        quiz: {
-          question: '¿Qué práctica evita quedar totalmente fuera de tu propia infraestructura?',
-          options: [
-            'No volver a hacer cambios nunca.',
-            'Contar con acceso Out-of-Band (OOB) y backups offline.',
-            'Guardar las claves en un archivo de texto sin respaldo.',
-          ],
-          correct: 1,
-        },
-      },
-    ],
-  },
-];
-
-const DAILY_STIMULI = [
-  {
-    id: 's1',
-    type: 'Active Recall',
-    mentorId: 'sofia',
-    badgeColor: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30',
-    prompt: 'Sin mirar apuntes: ¿qué puerto usa HTTPS por defecto y cuál usa SSH?',
-    hint: 'Uno cifra tráfico web; el otro abre tu terminal remota.',
-    answer: 'HTTPS usa el puerto 443/TCP y SSH usa el puerto 22/TCP.',
-    xp: 25,
-  },
-  {
-    id: 's2',
-    type: 'Método Feynman',
-    mentorId: 'mateo',
-    badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
-    prompt: 'Explícale en una frase a alguien no técnico qué es un DNS.',
-    hint: 'Piensa en la agenda de contactos de tu teléfono.',
-    answer: 'Es la agenda de Internet: traduces un nombre fácil (google.com) a su número de teléfono real (dirección IP).',
-    xp: 30,
-  },
-  {
-    id: 's3',
-    type: 'Boost de Idioma',
-    mentorId: 'elena',
-    badgeColor: 'bg-violet-500/20 text-violet-300 border-violet-500/30',
-    prompt: 'En un post-mortem en inglés, ¿qué significa "Root Cause Analysis (RCA)"?',
-    hint: 'Es el núcleo de por qué ocurrió un incidente.',
-    answer: 'Análisis de Causa Raíz: identificar qué originó realmente la falla, no solo el síntoma visible.',
-    xp: 25,
-  },
-];
-
-const STORAGE_KEY = 'ricecup_mobile_v2';
+const STORAGE_KEY = 'ricecup_mobile_v3';
 
 export default function App() {
   const [saved] = useState(() => {
@@ -330,10 +69,11 @@ export default function App() {
   const [stimulusIdx, setStimulusIdx] = useState(0);
   const [showAnswer, setShowAnswer] = useState(false);
 
-  // Flatten lesson IDs in order for progressive unlocking
   const allLessonIds = UNITS.flatMap((u) => u.lessons.map((l) => l.id));
   const totalLessons = allLessonIds.length;
-  const overallProgress = Math.round((completedLessons.length / totalLessons) * 100);
+  const overallProgress = totalLessons
+    ? Math.round((completedLessons.length / totalLessons) * 100)
+    : 0;
 
   useEffect(() => {
     try {
@@ -387,7 +127,7 @@ export default function App() {
     return completedLessons.includes(allLessonIds[idx - 1]);
   };
 
-  // --- ONBOARDING VIEW ---
+  // --- ONBOARDING ---
   if (!onboarded) {
     const step = ONBOARDING_STEPS[stepIdx];
     const pool = useAltPool[step.id] ? [...step.options, ...step.altPool] : step.options;
@@ -595,14 +335,13 @@ export default function App() {
     );
   }
 
-  // --- MAIN MOBILE APP ---
+  // --- MAIN APP ---
   const currentStimulus = DAILY_STIMULI[stimulusIdx];
   const stimulusMentor = getMentor(currentStimulus.mentorId);
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 flex items-center justify-center p-0 sm:p-4">
       <div className="w-full max-w-md min-h-screen sm:h-[780px] bg-zinc-950 sm:border sm:border-zinc-800 sm:rounded-[2.5rem] flex flex-col overflow-hidden shadow-2xl relative">
-        {/* Header */}
         <header className="px-5 pt-5 pb-3 flex items-center justify-between border-b border-zinc-900 bg-zinc-950/90 backdrop-blur">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center text-zinc-950 font-black text-sm">
@@ -626,9 +365,7 @@ export default function App() {
           </div>
         </header>
 
-        {/* Scrollable Content */}
         <main className="flex-1 overflow-y-auto px-4 py-4 pb-24 space-y-6">
-          {/* TAB: RUTA ESTILO DUOLINGO */}
           {tab === 'route' && (
             <>
               <div className="flex items-center justify-between px-1">
@@ -652,7 +389,6 @@ export default function App() {
 
                 return (
                   <section key={unit.id} className="space-y-5">
-                    {/* Banner de Unidad */}
                     <div
                       className={`p-4 rounded-2xl bg-gradient-to-r ${unit.color} shadow-lg flex items-center justify-between gap-3`}
                     >
@@ -672,7 +408,6 @@ export default function App() {
                       </div>
                     </div>
 
-                    {/* Camino serpenteante de nodos */}
                     <div className="flex flex-col items-center space-y-6 py-2">
                       {unit.lessons.map((lesson) => {
                         const isDone = completedLessons.includes(lesson.id);
@@ -736,7 +471,6 @@ export default function App() {
             </>
           )}
 
-          {/* TAB: REPASO RÁPIDO (SESIÓN) */}
           {tab === 'practice' && (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
@@ -812,7 +546,6 @@ export default function App() {
             </div>
           )}
 
-          {/* TAB: MENTORES */}
           {tab === 'mentors' && (
             <div className="space-y-3">
               <div className="px-1">
@@ -863,7 +596,6 @@ export default function App() {
             </div>
           )}
 
-          {/* TAB: IA */}
           {tab === 'ai' && (
             <div className="space-y-3">
               <div className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800">
@@ -910,7 +642,7 @@ export default function App() {
           )}
         </main>
 
-        {/* MODAL DE LECCIÓN EN 2 FASES: APRENDE -> PRACTICA */}
+        {/* MODAL DE LECCIÓN: APRENDE -> PRACTICA */}
         {activeLesson && (
           <div className="absolute inset-0 bg-zinc-950 z-30 flex flex-col p-5">
             <div className="flex items-center gap-3 mb-5">
@@ -1013,7 +745,6 @@ export default function App() {
           </div>
         )}
 
-        {/* Bottom Navigation Bar */}
         <nav className="absolute bottom-0 inset-x-0 bg-zinc-950/95 backdrop-blur border-t border-zinc-900 px-3 py-2 grid grid-cols-4 gap-1 z-20">
           {[
             { id: 'route', label: 'Ruta', icon: MapIcon },
