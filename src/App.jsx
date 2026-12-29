@@ -13,6 +13,7 @@ import {
   ShieldAlert,
   BookOpen,
   ChevronRight,
+  ChevronLeft,
   Plus,
   Trash2,
   MessageSquare,
@@ -22,6 +23,8 @@ import {
   Star,
   Gift,
   Lightbulb,
+  Target,
+  AlertTriangle,
 } from 'lucide-react';
 
 import { MENTORS } from './data/mentors';
@@ -29,7 +32,50 @@ import { ONBOARDING_STEPS, COMPLEMENT_SUGGESTIONS } from './data/onboarding';
 import { DAILY_STIMULI } from './data/dailyStimuli';
 import { UNITS } from './data/curriculum';
 
-const STORAGE_KEY = 'ricecup_mobile_v3';
+const STORAGE_KEY = 'ricecup_mobile_v4';
+
+// Normaliza lecciones antiguas y nuevas al mismo formato riguroso
+function normalizeSlides(lesson) {
+  if (Array.isArray(lesson.learnSlides) && lesson.learnSlides.length > 0) {
+    return lesson.learnSlides;
+  }
+  if (lesson.learn) return [lesson.learn];
+  return [];
+}
+
+function normalizeExercises(lesson) {
+  if (Array.isArray(lesson.exercises) && lesson.exercises.length > 0) {
+    return lesson.exercises.map((ex, i) => ({
+      id: ex.id || `${lesson.id}-ex-${i}`,
+      kind: ex.kind || 'single',
+      question: ex.question,
+      options: ex.options,
+      correct: ex.correct,
+      explanation: ex.explanation || 'Revisa los fundamentos de la tarjeta teórica para asegurar el concepto.',
+    }));
+  }
+  if (lesson.quiz) {
+    return [
+      {
+        id: `${lesson.id}-ex-0`,
+        kind: 'single',
+        question: lesson.quiz.question,
+        options: lesson.quiz.options,
+        correct: lesson.quiz.correct,
+        explanation: lesson.quiz.explanation || 'Concepto clave de la lección actual.',
+      },
+    ];
+  }
+  return [];
+}
+
+function isMultiCorrect(pickedArray, correctArray) {
+  if (!Array.isArray(pickedArray) || !Array.isArray(correctArray)) return false;
+  if (pickedArray.length !== correctArray.length) return false;
+  const a = [...pickedArray].sort((x, y) => x - y);
+  const b = [...correctArray].sort((x, y) => x - y);
+  return a.every((val, idx) => val === b[idx]);
+}
 
 export default function App() {
   const [saved] = useState(() => {
@@ -43,15 +89,15 @@ export default function App() {
 
   const [onboarded, setOnboarded] = useState(saved?.onboarded ?? false);
   const [tab, setTab] = useState('route');
-  const [xp, setXp] = useState(saved?.xp ?? 50);
-  const [streak, setStreak] = useState(saved?.streak ?? 3);
+  const [xp, setXp] = useState(saved?.xp ?? 0);
+  const [streak, setStreak] = useState(saved?.streak ?? 1);
   const [completedLessons, setCompletedLessons] = useState(saved?.completedLessons ?? []);
   const [completedStimuli, setCompletedStimuli] = useState(saved?.completedStimuli ?? []);
   const [affinity, setAffinity] = useState(
-    saved?.affinity ?? { sofia: 35, mateo: 25, elena: 20, tomas: 15 }
+    saved?.affinity ?? { sofia: 30, mateo: 25, elena: 20, tomas: 20 }
   );
 
-  // Onboarding state
+  // Onboarding
   const [stepIdx, setStepIdx] = useState(0);
   const [selectedOpts, setSelectedOpts] = useState(saved?.selectedOpts ?? []);
   const [discardedOpts, setDiscardedOpts] = useState(saved?.discardedOpts ?? []);
@@ -60,12 +106,20 @@ export default function App() {
   const [customItems, setCustomItems] = useState([]);
   const [complements, setComplements] = useState(['english']);
 
-  // Active Lesson Runner (2 phases: 'learn' -> 'quiz')
+  // Motor de Lección de Alto Rigor
   const [activeLesson, setActiveLesson] = useState(null);
-  const [lessonPhase, setLessonPhase] = useState('learn');
-  const [pickedAnswer, setPickedAnswer] = useState(null);
+  const [lessonPhase, setLessonPhase] = useState('learn'); // 'learn' | 'quiz' | 'summary'
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [queue, setQueue] = useState([]);
+  const [totalInitialExercises, setTotalInitialExercises] = useState(0);
+  const [answeredCount, setAnsweredCount] = useState(0);
+  const [mistakes, setMistakes] = useState(0);
+  const [pickedSingle, setPickedSingle] = useState(null);
+  const [pickedMulti, setPickedMulti] = useState([]);
+  const [checked, setChecked] = useState(false);
+  const [lastWasCorrect, setLastWasCorrect] = useState(false);
 
-  // Daily stimulus state
+  // Daily stimulus
   const [stimulusIdx, setStimulusIdx] = useState(0);
   const [showAnswer, setShowAnswer] = useState(false);
 
@@ -125,6 +179,64 @@ export default function App() {
     const idx = allLessonIds.indexOf(lessonId);
     if (idx <= 0) return true;
     return completedLessons.includes(allLessonIds[idx - 1]);
+  };
+
+  const startLesson = (lesson, mentorId) => {
+    const slides = normalizeSlides(lesson);
+    const exs = normalizeExercises(lesson);
+    setActiveLesson({ ...lesson, mentorId, _slides: slides });
+    setSlideIdx(0);
+    setQueue(exs);
+    setTotalInitialExercises(exs.length);
+    setAnsweredCount(0);
+    setMistakes(0);
+    setPickedSingle(null);
+    setPickedMulti([]);
+    setChecked(false);
+    setLastWasCorrect(false);
+    setLessonPhase(slides.length > 0 ? 'learn' : 'quiz');
+  };
+
+  const currentExercise = queue[0] || null;
+
+  const handleCheckAnswer = () => {
+    if (!currentExercise) return;
+    let right = false;
+    if (currentExercise.kind === 'multi') {
+      right = isMultiCorrect(pickedMulti, currentExercise.correct);
+    } else {
+      right = pickedSingle === currentExercise.correct;
+    }
+    setChecked(true);
+    setLastWasCorrect(right);
+    if (!right) setMistakes((m) => m + 1);
+  };
+
+  const handleNextExercise = () => {
+    if (!currentExercise) return;
+    const [, ...rest] = queue;
+
+    if (lastWasCorrect) {
+      const nextCount = answeredCount + 1;
+      setAnsweredCount(nextCount);
+      if (rest.length === 0) {
+        if (!completedLessons.includes(activeLesson.id)) {
+          setCompletedLessons((p) => [...p, activeLesson.id]);
+          gainXp(activeLesson.xp, activeLesson.mentorId);
+        }
+        setLessonPhase('summary');
+      } else {
+        setQueue(rest);
+      }
+    } else {
+      // Re-encola la pregunta fallada al final para exigir dominio real
+      setQueue([...rest, { ...currentExercise, isRetry: true }]);
+    }
+
+    setPickedSingle(null);
+    setPickedMulti([]);
+    setChecked(false);
+    setLastWasCorrect(false);
   };
 
   // --- ONBOARDING ---
@@ -339,6 +451,11 @@ export default function App() {
   const currentStimulus = DAILY_STIMULI[stimulusIdx];
   const stimulusMentor = getMentor(currentStimulus.mentorId);
 
+  const accuracy =
+    totalInitialExercises > 0
+      ? Math.max(0, Math.round(((totalInitialExercises - mistakes) / totalInitialExercises) * 100))
+      : 100;
+
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 flex items-center justify-center p-0 sm:p-4">
       <div className="w-full max-w-md min-h-screen sm:h-[780px] bg-zinc-950 sm:border sm:border-zinc-800 sm:rounded-[2.5rem] flex flex-col overflow-hidden shadow-2xl relative">
@@ -370,7 +487,7 @@ export default function App() {
             <>
               <div className="flex items-center justify-between px-1">
                 <span className="text-xs text-zinc-400">
-                  {completedLessons.length} de {totalLessons} lecciones completadas
+                  {completedLessons.length} de {totalLessons} lecciones dominadas
                 </span>
                 <button
                   onClick={resetProgress}
@@ -429,11 +546,7 @@ export default function App() {
                           >
                             <button
                               disabled={!unlocked}
-                              onClick={() => {
-                                setActiveLesson({ ...lesson, mentorId: unit.mentorId });
-                                setLessonPhase('learn');
-                                setPickedAnswer(null);
-                              }}
+                              onClick={() => startLesson(lesson, unit.mentorId)}
                               className={`relative w-16 h-16 rounded-full flex items-center justify-center border-b-4 transition active:translate-y-1 ${
                                 isDone
                                   ? 'bg-emerald-500 border-emerald-700 text-zinc-950'
@@ -455,10 +568,15 @@ export default function App() {
                               )}
                             </button>
                             <span
-                              className={`mt-2 text-[11px] font-semibold text-center max-w-[140px] leading-tight ${
+                              className={`mt-2 text-[11px] font-semibold text-center max-w-[150px] leading-tight ${
                                 unlocked ? 'text-zinc-200' : 'text-zinc-500'
                               }`}
                             >
+                              {lesson.objectiveCode && (
+                                <span className="text-[10px] text-cyan-400 font-mono mr-1">
+                                  [{lesson.objectiveCode}]
+                                </span>
+                              )}
                               {lesson.title}
                             </span>
                           </div>
@@ -642,10 +760,11 @@ export default function App() {
           )}
         </main>
 
-        {/* MODAL DE LECCIÓN: APRENDE -> PRACTICA */}
+        {/* MODAL DE LECCIÓN DE ALTO RIGOR */}
         {activeLesson && (
           <div className="absolute inset-0 bg-zinc-950 z-30 flex flex-col p-5">
-            <div className="flex items-center gap-3 mb-5">
+            {/* Top progress bar */}
+            <div className="flex items-center gap-3 mb-4">
               <button
                 onClick={() => setActiveLesson(null)}
                 className="p-1.5 rounded-xl bg-zinc-900 text-zinc-400"
@@ -655,91 +774,265 @@ export default function App() {
               <div className="flex-1 h-2.5 rounded-full bg-zinc-900 overflow-hidden">
                 <div
                   className="h-full rounded-full bg-emerald-400 transition-all duration-300"
-                  style={{ width: lessonPhase === 'learn' ? '50%' : '100%' }}
+                  style={{
+                    width:
+                      lessonPhase === 'learn'
+                        ? `${Math.round(((slideIdx + 1) / Math.max(1, activeLesson._slides.length)) * 35)}%`
+                        : lessonPhase === 'quiz'
+                        ? `${35 + Math.round((answeredCount / Math.max(1, totalInitialExercises)) * 65)}%`
+                        : '100%',
+                  }}
                 />
               </div>
               <span className="text-xs font-bold text-cyan-300">+{activeLesson.xp} XP</span>
             </div>
 
-            {lessonPhase === 'learn' ? (
-              <div className="flex-1 flex flex-col justify-between">
-                <div className="space-y-4">
-                  <div className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
-                    <Lightbulb size={13} /> Concepto Clave
+            {/* FASE 1: TEORÍA MULTI-SLIDE CON TABLAS */}
+            {lessonPhase === 'learn' && activeLesson._slides[slideIdx] && (
+              <div className="flex-1 flex flex-col justify-between overflow-hidden">
+                <div className="flex-1 overflow-y-auto space-y-4 pr-1">
+                  <div className="flex items-center justify-between">
+                    <div className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                      <Lightbulb size={13} /> Fundamento {slideIdx + 1}/{activeLesson._slides.length}
+                    </div>
+                    {activeLesson.objectiveCode && (
+                      <span className="text-[11px] font-mono text-zinc-400">
+                        Obj. {activeLesson.objectiveCode}
+                      </span>
+                    )}
                   </div>
-                  <h2 className="text-2xl font-extrabold leading-tight">
-                    {activeLesson.learn.heading}
+
+                  <h2 className="text-xl font-extrabold leading-tight">
+                    {activeLesson._slides[slideIdx].heading}
                   </h2>
-                  <p className="text-sm text-zinc-300 leading-relaxed bg-zinc-900/80 p-4 rounded-2xl border border-zinc-800">
-                    {activeLesson.learn.body}
+
+                  <p className="text-sm text-zinc-300 leading-relaxed bg-zinc-900/80 p-4 rounded-2xl border border-zinc-800 whitespace-pre-line">
+                    {activeLesson._slides[slideIdx].body}
                   </p>
-                  <div className="p-3.5 rounded-2xl bg-zinc-900 border border-emerald-500/30 font-mono text-xs text-emerald-300">
-                    {activeLesson.learn.example}
-                  </div>
+
+                  {Array.isArray(activeLesson._slides[slideIdx].table) && (
+                    <div className="overflow-x-auto rounded-2xl border border-zinc-800 bg-zinc-900/60">
+                      <table className="w-full text-left text-xs">
+                        <thead>
+                          <tr className="bg-zinc-900 border-b border-zinc-800 text-cyan-300">
+                            {activeLesson._slides[slideIdx].table[0].map((head, hi) => (
+                              <th key={hi} className="px-3 py-2 font-bold">
+                                {head}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-zinc-800/70">
+                          {activeLesson._slides[slideIdx].table.slice(1).map((row, ri) => (
+                            <tr key={ri}>
+                              {row.map((cell, ci) => (
+                                <td key={ci} className="px-3 py-2 text-zinc-300">
+                                  {cell}
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+
+                  {activeLesson._slides[slideIdx].example && (
+                    <div className="p-3.5 rounded-2xl bg-zinc-900 border border-emerald-500/30 font-mono text-xs text-emerald-300 whitespace-pre-line">
+                      {activeLesson._slides[slideIdx].example}
+                    </div>
+                  )}
                 </div>
 
-                <button
-                  onClick={() => setLessonPhase('quiz')}
-                  className="w-full py-3.5 rounded-2xl bg-emerald-500 text-zinc-950 font-bold text-sm flex items-center justify-center gap-2"
-                >
-                  Entendido, probar mi conocimiento <ChevronRight size={18} />
-                </button>
+                <div className="pt-4 flex gap-2">
+                  {slideIdx > 0 && (
+                    <button
+                      onClick={() => setSlideIdx((s) => s - 1)}
+                      className="px-4 py-3.5 rounded-2xl bg-zinc-900 border border-zinc-800 text-zinc-200 font-bold text-sm"
+                    >
+                      <ChevronLeft size={18} />
+                    </button>
+                  )}
+                  {slideIdx < activeLesson._slides.length - 1 ? (
+                    <button
+                      onClick={() => setSlideIdx((s) => s + 1)}
+                      className="flex-1 py-3.5 rounded-2xl bg-cyan-500 text-zinc-950 font-bold text-sm flex items-center justify-center gap-2"
+                    >
+                      Siguiente tarjeta <ChevronRight size={18} />
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => setLessonPhase('quiz')}
+                      className="flex-1 py-3.5 rounded-2xl bg-emerald-500 text-zinc-950 font-bold text-sm flex items-center justify-center gap-2"
+                    >
+                      Iniciar examen ({totalInitialExercises} ítems) <ChevronRight size={18} />
+                    </button>
+                  )}
+                </div>
               </div>
-            ) : (
-              <div className="flex-1 flex flex-col justify-between">
-                <div className="space-y-4">
-                  <div className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                    <ShieldAlert size={13} /> Comprueba lo aprendido
+            )}
+
+            {/* FASE 2: EVALUACIÓN CON COLA DE REINTENTO Y RETROALIMENTACIÓN */}
+            {lessonPhase === 'quiz' && currentExercise && (
+              <div className="flex-1 flex flex-col justify-between overflow-hidden">
+                <div className="flex-1 overflow-y-auto space-y-4 pr-1">
+                  <div className="flex items-center justify-between">
+                    <div
+                      className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full border ${
+                        currentExercise.isRetry
+                          ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                          : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                      }`}
+                    >
+                      {currentExercise.isRetry ? (
+                        <AlertTriangle size={13} />
+                      ) : (
+                        <ShieldAlert size={13} />
+                      )}
+                      {currentExercise.isRetry
+                        ? 'Reintento obligatorio'
+                        : currentExercise.kind === 'multi'
+                        ? 'Selección múltiple'
+                        : 'Diagnóstico'}
+                    </div>
+                    <span className="text-xs font-mono text-zinc-400">
+                      Restan: {queue.length}
+                    </span>
                   </div>
-                  <h2 className="text-lg font-bold leading-snug">
-                    {activeLesson.quiz.question}
+
+                  <h2 className="text-base font-bold leading-snug">
+                    {currentExercise.question}
                   </h2>
+
                   <div className="space-y-2.5">
-                    {activeLesson.quiz.options.map((opt, idx) => {
-                      const isPicked = pickedAnswer === idx;
-                      const isRight = idx === activeLesson.quiz.correct;
+                    {currentExercise.options.map((opt, idx) => {
+                      const isMulti = currentExercise.kind === 'multi';
+                      const isSelected = isMulti
+                        ? pickedMulti.includes(idx)
+                        : pickedSingle === idx;
+                      const isRightOption = isMulti
+                        ? currentExercise.correct.includes(idx)
+                        : idx === currentExercise.correct;
+
                       let style = 'bg-zinc-900 border-zinc-800 text-zinc-200';
-                      if (pickedAnswer !== null) {
-                        if (isRight) style = 'bg-emerald-500/20 border-emerald-500 text-emerald-200';
-                        else if (isPicked) style = 'bg-rose-500/20 border-rose-500 text-rose-200';
+                      if (checked) {
+                        if (isRightOption) {
+                          style = 'bg-emerald-500/20 border-emerald-500 text-emerald-200';
+                        } else if (isSelected && !isRightOption) {
+                          style = 'bg-rose-500/20 border-rose-500 text-rose-200';
+                        }
+                      } else if (isSelected) {
+                        style = 'bg-cyan-500/15 border-cyan-400 text-cyan-100';
                       }
+
                       return (
                         <button
                           key={idx}
-                          disabled={pickedAnswer !== null}
+                          disabled={checked}
                           onClick={() => {
-                            setPickedAnswer(idx);
-                            if (
-                              idx === activeLesson.quiz.correct &&
-                              !completedLessons.includes(activeLesson.id)
-                            ) {
-                              setCompletedLessons((p) => [...p, activeLesson.id]);
-                              gainXp(activeLesson.xp, activeLesson.mentorId);
+                            if (isMulti) {
+                              setPickedMulti((prev) =>
+                                prev.includes(idx) ? prev.filter((x) => x !== idx) : [...prev, idx]
+                              );
+                            } else {
+                              setPickedSingle(idx);
                             }
                           }}
-                          className={`w-full text-left p-3.5 rounded-2xl border text-sm transition ${style}`}
+                          className={`w-full text-left p-3.5 rounded-2xl border text-sm transition flex items-start gap-2.5 ${style}`}
                         >
-                          {opt}
+                          <span className="mt-0.5 shrink-0 w-4 h-4 rounded border border-current flex items-center justify-center text-[10px]">
+                            {isSelected ? '✓' : ''}
+                          </span>
+                          <span>{opt}</span>
                         </button>
                       );
                     })}
                   </div>
+
+                  {checked && (
+                    <div
+                      className={`p-3.5 rounded-2xl border text-xs leading-relaxed ${
+                        lastWasCorrect
+                          ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-200'
+                          : 'bg-rose-500/10 border-rose-500/40 text-rose-200'
+                      }`}
+                    >
+                      <div className="font-bold mb-1">
+                        {lastWasCorrect
+                          ? '¡Correcto!'
+                          : 'Incorrecto — esta pregunta volverá al final de la cola.'}
+                      </div>
+                      {currentExercise.explanation}
+                    </div>
+                  )}
                 </div>
 
-                {pickedAnswer !== null && (
-                  <button
-                    onClick={() => setActiveLesson(null)}
-                    className={`w-full py-3.5 rounded-2xl font-bold text-sm ${
-                      pickedAnswer === activeLesson.quiz.correct
-                        ? 'bg-emerald-500 text-zinc-950'
-                        : 'bg-zinc-800 text-zinc-100'
-                    }`}
-                  >
-                    {pickedAnswer === activeLesson.quiz.correct
-                      ? `¡Excelente! Siguiente nodo desbloqueado (+${activeLesson.xp} XP)`
-                      : 'Volver al mapa para repasar'}
-                  </button>
-                )}
+                <div className="pt-4">
+                  {!checked ? (
+                    <button
+                      disabled={
+                        currentExercise.kind === 'multi'
+                          ? pickedMulti.length === 0
+                          : pickedSingle === null
+                      }
+                      onClick={handleCheckAnswer}
+                      className="w-full py-3.5 rounded-2xl bg-cyan-500 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-950 font-bold text-sm"
+                    >
+                      Comprobar respuesta
+                    </button>
+                  ) : (
+                    <button
+                      onClick={handleNextExercise}
+                      className={`w-full py-3.5 rounded-2xl font-bold text-sm ${
+                        lastWasCorrect
+                          ? 'bg-emerald-500 text-zinc-950'
+                          : 'bg-rose-500 text-zinc-950'
+                      }`}
+                    >
+                      {lastWasCorrect ? 'Siguiente pregunta' : 'Entendido, seguir'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* FASE 3: RESUMEN DE RENDIMIENTO */}
+            {lessonPhase === 'summary' && (
+              <div className="flex-1 flex flex-col justify-between items-center text-center py-6">
+                <div className="space-y-4">
+                  <div className="w-20 h-20 mx-auto rounded-3xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
+                    <Target size={40} />
+                  </div>
+                  <h2 className="text-2xl font-extrabold">Lección dominada</h2>
+                  <p className="text-sm text-zinc-400 max-w-xs mx-auto">
+                    Limpiaste toda la cola de ejercicios y superaste las correcciones.
+                  </p>
+                  <div className="grid grid-cols-2 gap-3 pt-2">
+                    <div className="p-3.5 rounded-2xl bg-zinc-900 border border-zinc-800">
+                      <div className="text-[11px] text-zinc-400">Precisión 1er intento</div>
+                      <div
+                        className={`text-xl font-black mt-0.5 ${
+                          accuracy >= 85 ? 'text-emerald-400' : 'text-amber-400'
+                        }`}
+                      >
+                        {accuracy}%
+                      </div>
+                    </div>
+                    <div className="p-3.5 rounded-2xl bg-zinc-900 border border-zinc-800">
+                      <div className="text-[11px] text-zinc-400">Recompensa</div>
+                      <div className="text-xl font-black text-cyan-400 mt-0.5">
+                        +{activeLesson.xp} XP
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => setActiveLesson(null)}
+                  className="w-full py-3.5 rounded-2xl bg-emerald-500 text-zinc-950 font-bold text-sm"
+                >
+                  Volver a la ruta
+                </button>
               </div>
             )}
           </div>
