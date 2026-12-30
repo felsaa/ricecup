@@ -2,6 +2,7 @@ import { COMPANION_MESSAGES } from './companionMessages';
 
 export const RENT_COST = 45;
 export const RENT_CYCLE_DAYS = 7;
+export const MAX_LEDGER_ENTRIES = 30;
 
 export const EXPRESSION_IMAGES = {
   care: '/wife/care.webp',
@@ -171,43 +172,15 @@ export const WIFE_STATES = {
 };
 
 const MOOD_EXTRA_LINES = {
-  safe: [
-    ...COMPANION_MESSAGES.growth,
-    ...COMPANION_MESSAGES.care.slice(0, 2),
-  ],
-  love: [
-    ...COMPANION_MESSAGES.containment.slice(0, 4),
-    ...COMPANION_MESSAGES.care.slice(0, 3),
-  ],
-  shy: [
-    ...COMPANION_MESSAGES.care.slice(0, 5),
-    ...COMPANION_MESSAGES.containment.slice(0, 4),
-  ],
-  relieved: [
-    ...COMPANION_MESSAGES.containment.slice(0, 5),
-    ...COMPANION_MESSAGES.growth.slice(0, 3),
-  ],
-  care: [
-    ...COMPANION_MESSAGES.care,
-    ...COMPANION_MESSAGES.containment.slice(0, 3),
-  ],
-  hungry: [
-    COMPANION_MESSAGES.care[0],
-    COMPANION_MESSAGES.care[5],
-    ...COMPANION_MESSAGES.containment.slice(0, 3),
-  ],
-  worried: [
-    ...COMPANION_MESSAGES.containment,
-    ...COMPANION_MESSAGES.care.slice(0, 3),
-  ],
-  sick: [
-    ...COMPANION_MESSAGES.care,
-    ...COMPANION_MESSAGES.containment.slice(0, 4),
-  ],
-  sad: [
-    ...COMPANION_MESSAGES.containment,
-    ...COMPANION_MESSAGES.care.slice(0, 4),
-  ],
+  safe: [...COMPANION_MESSAGES.growth, ...COMPANION_MESSAGES.care.slice(0, 2)],
+  love: [...COMPANION_MESSAGES.containment.slice(0, 4), ...COMPANION_MESSAGES.care.slice(0, 3)],
+  shy: [...COMPANION_MESSAGES.care.slice(0, 5), ...COMPANION_MESSAGES.containment.slice(0, 4)],
+  relieved: [...COMPANION_MESSAGES.containment.slice(0, 5), ...COMPANION_MESSAGES.growth.slice(0, 3)],
+  care: [...COMPANION_MESSAGES.care, ...COMPANION_MESSAGES.containment.slice(0, 3)],
+  hungry: [COMPANION_MESSAGES.care[0], COMPANION_MESSAGES.care[5], ...COMPANION_MESSAGES.containment.slice(0, 3)],
+  worried: [...COMPANION_MESSAGES.containment, ...COMPANION_MESSAGES.care.slice(0, 3)],
+  sick: [...COMPANION_MESSAGES.care, ...COMPANION_MESSAGES.containment.slice(0, 4)],
+  sad: [...COMPANION_MESSAGES.containment, ...COMPANION_MESSAGES.care.slice(0, 4)],
 };
 
 function normalizeEntry(entry, fallbackExpression) {
@@ -223,6 +196,107 @@ function normalizeEntry(entry, fallbackExpression) {
 function formatLine(line, userName) {
   const safeName = (userName || '').trim() || 'cariño';
   return line.replace(/\{user\}/g, safeName);
+}
+
+function clampStat(v) {
+  return Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
+}
+
+export function appendLedgerEntry(ledger, entry) {
+  const prev = Array.isArray(ledger) ? ledger : [];
+  const next = [
+    {
+      id: entry.id || `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      at: entry.at || new Date().toISOString().slice(0, 16).replace('T', ' '),
+      type: entry.type, // 'income' | 'expense' | 'inventory_use'
+      amount: Number(entry.amount) || 0,
+      label: entry.label || 'Movimiento',
+      balanceAfter: Number(entry.balanceAfter) || 0,
+    },
+    ...prev,
+  ];
+  return next.slice(0, MAX_LEDGER_ENTRIES);
+}
+
+export function creditFunds(home, amount, label, at) {
+  const safeAmount = Math.max(0, Math.round(Number(amount) || 0));
+  const currentFunds = Math.max(0, Math.round(Number(home?.funds) || 0));
+  const balanceAfter = currentFunds + safeAmount;
+  return {
+    ...home,
+    funds: balanceAfter,
+    ledger: appendLedgerEntry(home?.ledger, {
+      at,
+      type: 'income',
+      amount: safeAmount,
+      label,
+      balanceAfter,
+    }),
+  };
+}
+
+export function applyHomeItemTransaction(home, item, usedFromInventory = false, at) {
+  const currentFunds = Math.max(0, Math.round(Number(home?.funds) || 0));
+  const currentInv = {
+    comida: 0,
+    alquiler: 0,
+    medicina: 0,
+    ropa: 0,
+    regalo: 0,
+    ...(home?.inventory || {}),
+  };
+  const owned = Math.max(0, Math.round(Number(currentInv[item.id]) || 0));
+
+  if (usedFromInventory) {
+    if (owned <= 0) {
+      return { ok: false, reason: 'empty_inventory', home };
+    }
+  } else {
+    const cost = Math.max(0, Math.round(Number(item.cost) || 0));
+    if (currentFunds < cost) {
+      return { ok: false, reason: 'insufficient_funds', missing: cost - currentFunds, home };
+    }
+  }
+
+  const s = home?.stats || { security: 60, affection: 75, hunger: 70, health: 90 };
+  const nextStats = {
+    security: clampStat(s.security + (item.effect?.security || 0)),
+    affection: clampStat(s.affection + (item.effect?.affection || 0)),
+    hunger: clampStat(s.hunger + (item.effect?.hunger || 0)),
+    health: clampStat(s.health + (item.effect?.health || 0)),
+  };
+
+  const spent = usedFromInventory ? 0 : Math.max(0, Math.round(Number(item.cost) || 0));
+  const nextFunds = currentFunds - spent;
+  const nextInv = {
+    ...currentInv,
+    [item.id]: usedFromInventory ? owned - 1 : owned,
+  };
+  const nextRentDays = item.resetsRent ? RENT_CYCLE_DAYS : home?.rentDueDays ?? RENT_CYCLE_DAYS;
+
+  const eventMsg = item.resetsRent
+    ? `Pagaste ${item.name} ($${spent}). Alquiler cubierto por ${RENT_CYCLE_DAYS} días.`
+    : usedFromInventory
+    ? `Usaste ${item.name} de la despensa.`
+    : `Compraste y aplicaste ${item.name} (-$${spent}).`;
+
+  const nextHome = {
+    ...home,
+    funds: nextFunds,
+    rentDueDays: nextRentDays,
+    stats: nextStats,
+    inventory: nextInv,
+    lastEvent: eventMsg,
+    ledger: appendLedgerEntry(home?.ledger, {
+      at,
+      type: usedFromInventory ? 'inventory_use' : 'expense',
+      amount: spent,
+      label: usedFromInventory ? `Uso despensa: ${item.name}` : `Compra: ${item.name}`,
+      balanceAfter: nextFunds,
+    }),
+  };
+
+  return { ok: true, spent, home: nextHome };
 }
 
 export function getLinesForMood(moodKey, baseLines = []) {
@@ -268,17 +342,31 @@ export function resolveMoodKey(home, completedCount = 0) {
 
 export function buildHomeTelemetry(home, completedCount = 0) {
   const stats = home?.stats ?? { security: 60, affection: 75, hunger: 70, health: 90 };
-  const funds = Number(home?.funds ?? 0);
+  const funds = Math.max(0, Math.round(Number(home?.funds ?? 0)));
   const rentDueDays = typeof home?.rentDueDays === 'number' ? home.rentDueDays : RENT_CYCLE_DAYS;
   const inventory = home?.inventory ?? {};
+  const ledger = Array.isArray(home?.ledger) ? home.ledger : [];
 
   const rentCoveragePct = Math.max(
     0,
     Math.min(100, Math.round((rentDueDays / RENT_CYCLE_DAYS) * 100))
   );
   const rentDeficit = Math.max(0, RENT_COST - funds);
+  const rentReserve = Math.min(funds, RENT_COST);
+  const freeCash = Math.max(0, funds - RENT_COST);
   const cyclesAffordable = Math.floor(funds / RENT_COST);
-  const runwayDays = rentDueDays + cyclesAffordable * RENT_CYCLE_DAYS;
+  const rentRunwayDays = rentDueDays + cyclesAffordable * RENT_CYCLE_DAYS;
+
+  const mealsOwned = Number(inventory.comida || 0);
+  const mealDaysCovered = Math.round(mealsOwned * 3.5);
+  const runwayDays = Math.min(rentRunwayDays, Math.max(1, rentDueDays + mealDaysCovered));
+
+  const totalIncome = ledger
+    .filter((e) => e.type === 'income')
+    .reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+  const totalExpense = ledger
+    .filter((e) => e.type === 'expense')
+    .reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
 
   const isHungryPenalty = stats.hunger < 30;
   const isRentOverdue = rentDueDays === 0;
@@ -354,7 +442,14 @@ export function buildHomeTelemetry(home, completedCount = 0) {
     rentDueDays,
     rentCoveragePct,
     rentDeficit,
+    rentReserve,
+    freeCash,
+    rentRunwayDays,
     runwayDays,
+    totalIncome,
+    totalExpense,
+    netCashflow: totalIncome - totalExpense,
+    ledger,
     inventoryCount: Object.values(inventory).reduce((acc, n) => acc + (Number(n) || 0), 0),
     paramDetails,
     alerts,
@@ -370,15 +465,22 @@ export function applyDailyDecay(home, todayStr) {
     lastDecayDate: todayStr,
     stats: { security: 60, affection: 75, hunger: 70, health: 90 },
     inventory: { comida: 1, alquiler: 0, medicina: 0, ropa: 0, regalo: 0 },
+    ledger: [],
     lastEvent: 'Hoy empezamos juntos. Todo lo que aprendas con las máquinas nos ayudará a salir adelante.',
   };
 
   if (!home || !home.stats) return fallback;
 
-  const lastDate = home.lastDecayDate || todayStr;
-  if (lastDate === todayStr) {
-    return { ...fallback, ...home, stats: { ...fallback.stats, ...home.stats } };
-  }
+  const base = {
+    ...fallback,
+    ...home,
+    stats: { ...fallback.stats, ...home.stats },
+    inventory: { ...fallback.inventory, ...(home.inventory || {}) },
+    ledger: Array.isArray(home.ledger) ? home.ledger : [],
+  };
+
+  const lastDate = base.lastDecayDate || todayStr;
+  if (lastDate === todayStr) return base;
 
   const msPerDay = 86400000;
   const parsedLast = Date.parse(`${lastDate}T00:00:00Z`);
@@ -389,26 +491,24 @@ export function applyDailyDecay(home, todayStr) {
       : 0;
 
   if (elapsedDays === 0) {
-    return { ...fallback, ...home, lastDecayDate: todayStr };
+    return { ...base, lastDecayDate: todayStr };
   }
 
-  const clamp = (v) => Math.max(0, Math.min(100, Math.round(v)));
-  const prevRent = typeof home.rentDueDays === 'number' ? home.rentDueDays : RENT_CYCLE_DAYS;
+  const prevRent = typeof base.rentDueDays === 'number' ? base.rentDueDays : RENT_CYCLE_DAYS;
   const nextRent = Math.max(0, prevRent - elapsedDays);
   const overduePenalty = nextRent === 0 ? 8 * elapsedDays : 0;
 
   const nextStats = {
-    hunger: clamp(home.stats.hunger - 9 * elapsedDays),
-    security: clamp(home.stats.security - 5 * elapsedDays - overduePenalty),
-    affection: clamp(home.stats.affection - 3 * elapsedDays),
-    health: clamp(
-      home.stats.health - (home.stats.hunger < 30 ? 6 * elapsedDays : 2 * elapsedDays)
+    hunger: clampStat(base.stats.hunger - 9 * elapsedDays),
+    security: clampStat(base.stats.security - 5 * elapsedDays - overduePenalty),
+    affection: clampStat(base.stats.affection - 3 * elapsedDays),
+    health: clampStat(
+      base.stats.health - (base.stats.hunger < 30 ? 6 * elapsedDays : 2 * elapsedDays)
     ),
   };
 
   return {
-    ...fallback,
-    ...home,
+    ...base,
     rentDueDays: nextRent,
     lastDecayDate: todayStr,
     stats: nextStats,
