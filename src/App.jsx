@@ -298,7 +298,6 @@ export default function App() {
     setFallbackUsed(false);
   }, [activeMood.expression, activeMood.image]);
 
-  // Crossfade de dos capas: conserva el retrato previo debajo mientras entra el nuevo
   useEffect(() => {
     const currentPrev = prevPortraitRef.current;
     if (currentPrev && currentPrev !== portraitSrc) {
@@ -323,7 +322,6 @@ export default function App() {
     return undefined;
   }, [portraitSrc]);
 
-  // Escritura progresiva carácter a carácter
   useEffect(() => {
     setTypedChars(0);
     setTypingDone(false);
@@ -348,7 +346,6 @@ export default function App() {
     return () => clearInterval(interval);
   }, [fullLine, activeMood.expression]);
 
-  // Espera mínima de 15 s tras terminar de escribirse antes de rotar al siguiente mensaje
   useEffect(() => {
     if (tab !== 'wife' || activeLesson || tempReaction || !typingDone) {
       return undefined;
@@ -864,7 +861,6 @@ export default function App() {
 
             {isHomeTab && (
               <div className="space-y-4">
-                {/* Tarjeta de Supervivencia y Runway */}
                 <section className={`p-3.5 rounded-3xl border space-y-3 shadow-sm ${rentToneClass}`}>
                   <div className="flex items-start justify-between gap-2">
                     <div className="space-y-0.5">
@@ -929,7 +925,6 @@ export default function App() {
                   </div>
                 </section>
 
-                {/* Desglose detallado de parámetros */}
                 <section className="space-y-2">
                   <div className="flex items-center justify-between px-1">
                     <h2 className="text-xs font-bold text-[#3E362E]">Detalle de parámetros</h2>
@@ -967,7 +962,7 @@ export default function App() {
                                   {param.label}
                                 </div>
                                 <div className="text-[10px] text-[#7A6F63] mt-0.5">
-                                  Umbral crítico: <{param.threshold}%
+                                  Umbral crítico: {'<'}{param.threshold}%
                                 </div>
                               </div>
                             </div>
@@ -998,7 +993,6 @@ export default function App() {
                   </div>
                 </section>
 
-                {/* Cuidar del hogar */}
                 <section className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2 px-1">
                     <h2 className="text-xs font-bold text-[#3E362E]">Cuidar del hogar</h2>
@@ -1101,7 +1095,6 @@ export default function App() {
                   )}
                 </section>
 
-                {/* Respaldo de partida */}
                 <section className="space-y-2 pt-2 border-t border-[#E6DDD0]">
                   <div className="text-[11px] font-bold text-[#7A6F63] px-1">
                     Respaldo de partida
