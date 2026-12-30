@@ -986,25 +986,16 @@ export default function App() {
                   </div>
                 )}
 
-                <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/45 to-transparent" />
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/45 to-transparent" />
 
-                <div className="absolute top-3 inset-x-3 z-10 flex items-start justify-between gap-2 pointer-events-none">
-                  <div className="flex flex-col gap-1">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#2A241F]/65 backdrop-blur-md text-[#F6F1E7] text-xs font-bold border border-white/15 w-fit">
-                      {companionLabel}
-                    </span>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#2A241F]/55 backdrop-blur-md text-[#E6DDD0] text-[10px] font-semibold border border-white/10 w-fit">
-                      {activeMood.label}
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap justify-end gap-1 max-w-[66%]">
+                <div className="absolute top-3 inset-x-3 z-10 flex items-center justify-end pointer-events-none">
+                  <div className="flex items-center gap-1 flex-nowrap overflow-x-auto max-w-full">
                     {hudChips.map((chip, idx) => {
                       const Icon = chip.icon;
                       return (
                         <div
                           key={idx}
-                          className={`flex items-center gap-1 px-2 py-0.5 rounded-full backdrop-blur-md border text-[10px] font-bold shadow-sm ${chip.cls}`}
+                          className={`flex items-center gap-1 px-2 py-0.5 rounded-full backdrop-blur-md border text-[10px] font-bold shadow-sm shrink-0 ${chip.cls}`}
                         >
                           <Icon size={10} /> {chip.value}
                         </div>
@@ -1013,12 +1004,21 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-52 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
 
                 <div className="absolute inset-x-3.5 bottom-16 z-10 pointer-events-none">
+                  <div className="flex items-center justify-between gap-2 px-1 mb-1.5">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#2A241F]/80 backdrop-blur-md text-[#F6F1E7] text-[11px] font-bold border border-white/15 shadow-sm">
+                      {companionLabel}
+                    </span>
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#2A241F]/75 backdrop-blur-md text-[#E6DDD0] text-[10px] font-semibold border border-white/10 shadow-sm">
+                      {activeMood.label}
+                    </span>
+                  </div>
+
                   <div
                     key={lineFadeKey}
-                    className="line-soft-in p-3.5 rounded-2xl bg-[#2A241F]/65 backdrop-blur-md border border-white/15 text-[#F6F1E7] shadow-lg min-h-[4.25rem]"
+                    className="line-soft-in p-3.5 rounded-2xl bg-[#2A241F]/75 backdrop-blur-md border border-white/15 text-[#F6F1E7] shadow-lg min-h-[4.25rem]"
                   >
                     <p className="text-[13px] leading-relaxed italic text-[#F6F1E7]">
                       {visibleLine}
