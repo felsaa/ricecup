@@ -43,6 +43,7 @@ import { HOME_ITEMS, WIFE_STATES, getWifeMood, pickVariant, applyDailyDecay } fr
 const STORAGE_KEY = 'ricecup_home_v6';
 const NEUTRAL_USER_TOKEN = 'cariño';
 const AMBIENT_ROTATE_MS = 3 * 60 * 1000; // 3 minutos
+const WIFE_FALLBACK_IMAGE = '/wife/happy.webp';
 
 const INTRO_SCENES = [
   {
@@ -173,6 +174,7 @@ export default function App() {
   const [introIdx, setIntroIdx] = useState(0);
   const [importMsg, setImportMsg] = useState('');
   const [imgError, setImgError] = useState(false);
+  const [fallbackUsed, setFallbackUsed] = useState(false);
   const [tapCount, setTapCount] = useState(0);
   const [ambientTick, setAmbientTick] = useState(0);
   const [copiedPromptId, setCopiedPromptId] = useState(null);
@@ -230,6 +232,7 @@ export default function App() {
 
   useEffect(() => {
     setImgError(false);
+    setFallbackUsed(false);
   }, [activeMood.image]);
 
   const allLessonIds = UNITS.flatMap((u) => u.lessons.map((l) => l.id));
@@ -532,6 +535,8 @@ export default function App() {
     { icon: Activity, value: `${stats.health}%`, cls: 'bg-[#EDF3EF]/90 text-[#466855] border-[#C6D8CE]' },
   ];
 
+  const portraitSrc = fallbackUsed ? WIFE_FALLBACK_IMAGE : activeMood.image || WIFE_FALLBACK_IMAGE;
+
   return (
     <div className="h-dvh overflow-hidden bg-[#EDE6DA] text-[#3E362E] flex items-center justify-center p-0 sm:p-4">
       <div className="w-full max-w-md h-full sm:h-[760px] bg-[#F6F1E7] sm:border sm:border-[#DDD3C3] sm:rounded-[2.5rem] flex flex-col overflow-hidden shadow-xl">
@@ -578,9 +583,15 @@ export default function App() {
                     className="absolute inset-0 w-full h-full block focus:outline-none active:opacity-95 transition"
                   >
                     <img
-                      src={activeMood.image}
+                      src={portraitSrc}
                       alt={companionLabel}
-                      onError={() => setImgError(true)}
+                      onError={() => {
+                        if (!fallbackUsed && activeMood.image !== WIFE_FALLBACK_IMAGE) {
+                          setFallbackUsed(true);
+                        } else {
+                          setImgError(true);
+                        }
+                      }}
                       className="w-full h-full object-cover object-[50%_18%]"
                     />
                   </button>
@@ -591,10 +602,8 @@ export default function App() {
                   </div>
                 )}
 
-                {/* Gradiente sutil superior para indicadores */}
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/45 to-transparent" />
 
-                {/* Indicadores flotantes superiores */}
                 <div className="absolute top-3 inset-x-3 z-10 flex items-start justify-between gap-2 pointer-events-none">
                   <div className="flex flex-col gap-1">
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/45 backdrop-blur-md text-[#FFFCF7] text-xs font-bold border border-white/15 w-fit">
@@ -620,10 +629,8 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Gradiente inferior para lectura cómoda */}
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 h-60 bg-gradient-to-t from-black/80 via-black/45 to-transparent" />
 
-                {/* Diálogo superpuesto */}
                 <div
                   onClick={handlePortraitTap}
                   className="absolute inset-x-3.5 bottom-4 z-10 cursor-pointer space-y-2"

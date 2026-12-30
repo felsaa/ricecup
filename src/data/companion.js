@@ -68,7 +68,7 @@ export const WIFE_STATES = {
     color: 'text-[#4F6E52]',
     bg: 'bg-[#EEF4EE]',
     border: 'border-[#CFE0CF]',
-    images: ['/wife/happy.webp', '/wife/safe.webp'],
+    images: ['/wife/happy.webp', '/wife/surprised.webp'],
     lines: [
       'Te preparó té mientras revisabas tus apuntes. “Con verte concentrado y saber que estamos bien me basta.”',
       '“No hace falta apresurarse; cada bloque de estudio nos acerca a un mes más tranquilo.”',
@@ -101,7 +101,7 @@ export const WIFE_STATES = {
     color: 'text-[#6B6054]',
     bg: 'bg-[#F3EFE6]',
     border: 'border-[#DDD3C3]',
-    images: ['/wife/sleepy.webp', '/wife/safe.webp'],
+    images: ['/wife/sleepy.webp', '/wife/shy.webp'],
     lines: [
       'Bosteza suavemente. “No te desveles de más, {user}; la máquina seguirá ahí mañana.”',
       '“Apaga una luz cuando termines tu repaso.”',
@@ -112,7 +112,7 @@ export const WIFE_STATES = {
     color: 'text-[#9A6B2F]',
     bg: 'bg-[#FAF2E6]',
     border: 'border-[#EAD8BE]',
-    images: ['/wife/hungry.webp', '/wife/worried.webp'],
+    images: ['/wife/worried.webp', '/wife/sleepy.webp'],
     lines: [
       '“La despensa está bastante vacía… ¿podemos resolver la comida en la próxima lección?”',
       '“Con un plato caliente nos alcanza para seguir.”',
@@ -123,7 +123,7 @@ export const WIFE_STATES = {
     color: 'text-[#A84E4E]',
     bg: 'bg-[#F9EDED]',
     border: 'border-[#EACCCC]',
-    images: ['/wife/worried.webp', '/wife/insecure.webp'],
+    images: ['/wife/worried.webp', '/wife/shy.webp'],
     lines: [
       '“El alquiler se acerca y la reserva está justa… sé que vas a resolverlo, {user}.”',
       '“Si necesitas parar cinco minutos para pensar con claridad, hazlo.”',
@@ -231,7 +231,7 @@ export function pickVariant(stateConfig, userName = 'cariño', completedCount = 
   const images =
     Array.isArray(stateConfig?.images) && stateConfig.images.length > 0
       ? stateConfig.images
-      : [stateConfig?.image || '/wife/safe.webp'];
+      : [stateConfig?.image || '/wife/happy.webp'];
   const lines =
     Array.isArray(stateConfig?.lines) && stateConfig.lines.length > 0
       ? stateConfig.lines
