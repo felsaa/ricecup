@@ -182,15 +182,24 @@ export const JOBS = [
   },
 ];
 
+function extractUnitLessons(unit) {
+  if (!unit) return [];
+  if (Array.isArray(unit.lessons)) return unit.lessons;
+  if (Array.isArray(unit.items)) return unit.items;
+  if (Array.isArray(unit.steps)) return unit.steps;
+  return [];
+}
+
 export function evaluateJobEligibility(job, completedLessons = []) {
   const completedSet = new Set(completedLessons);
   const requiredUnitIds = job.requiredUnitIds || [];
 
   const unitStatuses = requiredUnitIds.map((unitId) => {
     const unit = UNITS.find((u) => u.id === unitId);
-    const lessonIds = unit?.lessons?.map((l) => l.id) || [];
+    const rawLessons = extractUnitLessons(unit);
+    const lessonIds = rawLessons.map((l) => l?.id).filter(Boolean);
     const doneCount = lessonIds.filter((id) => completedSet.has(id)).length;
-    const isMet = lessonIds.length > 0 ? doneCount > 0 : true;
+    const isMet = lessonIds.length > 0 ? doneCount > 0 : completedLessons.length > 0;
     return {
       unitId,
       title: unit?.title || unitId,

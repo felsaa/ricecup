@@ -427,7 +427,7 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [tab, activeLesson, tempReaction, pendingReactions.length, typingDone]);
 
-  const allLessonIds = UNITS.flatMap((u) => u.lessons.map((l) => l.id));
+  const allLessonIds = UNITS.flatMap((u) => (u.lessons || []).map((l) => l.id));
   const totalLessons = allLessonIds.length;
   const overallProgress = totalLessons
     ? Math.round((completedLessons.length / totalLessons) * 100)
@@ -822,21 +822,13 @@ export default function App() {
       ? Math.max(0, Math.round(((totalInitialExercises - mistakes) / totalInitialExercises) * 100))
       : 100;
 
-  const hudChips = isWifeTab
-    ? [
-        { icon: Wallet, value: `$${homeTelemetry.funds}`, cls: 'bg-[#2A241F]/65 text-[#EAD09F] border-white/15' },
-        { icon: Shield, value: `${stats.security}%`, cls: 'bg-[#2A241F]/65 text-[#B4D1B6] border-white/15' },
-        { icon: Heart, value: `${stats.affection}%`, cls: 'bg-[#2A241F]/65 text-[#EAB2A6] border-white/15' },
-        { icon: Utensils, value: `${stats.hunger}%`, cls: 'bg-[#2A241F]/65 text-[#E6C28E] border-white/15' },
-        { icon: Activity, value: `${stats.health}%`, cls: 'bg-[#2A241F]/65 text-[#A7C8B7] border-white/15' },
-      ]
-    : [
-        { icon: Wallet, value: `$${homeTelemetry.funds}`, cls: 'bg-[#FFFCF7]/90 text-[#9A6B2F] border-[#EAD8BE]' },
-        { icon: Shield, value: `${stats.security}%`, cls: 'bg-[#EEF4EE]/90 text-[#4F6E52] border-[#CFE0CF]' },
-        { icon: Heart, value: `${stats.affection}%`, cls: 'bg-[#FBF0EE]/90 text-[#B36255] border-[#EED2CD]' },
-        { icon: Utensils, value: `${stats.hunger}%`, cls: 'bg-[#FAF2E6]/90 text-[#9A6B2F] border-[#EAD8BE]' },
-        { icon: Activity, value: `${stats.health}%`, cls: 'bg-[#EDF3EF]/90 text-[#466855] border-[#C6D8CE]' },
-      ];
+  const hudChips = [
+    { icon: Wallet, value: `$${homeTelemetry.funds}`, cls: 'bg-[#2A241F]/65 text-[#EAD09F] border-white/15' },
+    { icon: Shield, value: `${stats.security}%`, cls: 'bg-[#2A241F]/65 text-[#B4D1B6] border-white/15' },
+    { icon: Heart, value: `${stats.affection}%`, cls: 'bg-[#2A241F]/65 text-[#EAB2A6] border-white/15' },
+    { icon: Utensils, value: `${stats.hunger}%`, cls: 'bg-[#2A241F]/65 text-[#E6C28E] border-white/15' },
+    { icon: Activity, value: `${stats.health}%`, cls: 'bg-[#2A241F]/65 text-[#A7C8B7] border-white/15' },
+  ];
 
   const filteredHomeItems = HOME_ITEMS.filter((item) => {
     const owned = data.home.inventory[item.id] || 0;
@@ -913,25 +905,20 @@ export default function App() {
       <div className="relative w-full max-w-md h-full sm:h-[760px] bg-[#F6F1E7] sm:border sm:border-[#DDD3C3] sm:rounded-[2.5rem] flex flex-col overflow-hidden shadow-xl">
         <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
           {!isWifeTab && (
-            <header className="px-3.5 pt-3 pb-2.5 flex items-center justify-between border-b border-[#E6DDD0] bg-[#FFFCF7] shrink-0 gap-2">
-              <button onClick={() => setTab('wife')} className="text-left min-w-0">
-                <div className="font-bold text-sm leading-none truncate text-[#3E362E]">
-                  {isHomeTab
-                    ? 'Hogar'
-                    : tab === 'jobs'
-                    ? 'Trabajos'
-                    : tab === 'route'
-                    ? 'Academia'
-                    : tab === 'career'
-                    ? 'Carrera'
-                    : companionLabel}
-                </div>
-                <div className={`text-[10px] font-semibold mt-1 ${activeMood.color}`}>
-                  {activeMood.label}
-                </div>
-              </button>
+            <header className="px-4 pt-3 pb-2.5 flex items-center justify-between border-b border-[#E6DDD0] bg-[#FFFCF7] shrink-0 gap-2">
+              <h1 className="font-bold text-base leading-none text-[#3E362E]">
+                {isHomeTab
+                  ? 'Hogar'
+                  : tab === 'jobs'
+                  ? 'Trabajos'
+                  : tab === 'route'
+                  ? 'Academia'
+                  : tab === 'career'
+                  ? 'Carrera'
+                  : companionLabel}
+              </h1>
 
-              {isHomeTab ? (
+              {isHomeTab && (
                 <div className="flex items-center gap-1.5">
                   <div className="flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-bold bg-[#FAF2E6] text-[#9A6B2F] border-[#EAD8BE]">
                     <Wallet size={11} /> ${homeTelemetry.funds}
@@ -945,20 +932,6 @@ export default function App() {
                   >
                     <CalendarDays size={11} /> {homeTelemetry.rentDueDays}d
                   </div>
-                </div>
-              ) : (
-                <div className="flex items-center gap-1 flex-wrap justify-end">
-                  {hudChips.map((chip, idx) => {
-                    const Icon = chip.icon;
-                    return (
-                      <div
-                        key={idx}
-                        className={`flex items-center gap-0.5 px-1.5 py-0.5 rounded-full border text-[10px] font-bold ${chip.cls}`}
-                      >
-                        <Icon size={10} /> {chip.value}
-                      </div>
-                    );
-                  })}
                 </div>
               )}
             </header>
@@ -1438,10 +1411,13 @@ export default function App() {
                 </div>
 
                 {UNITS.map((unit) => {
-                  const unitDoneCount = unit.lessons.filter((l) =>
+                  const lessons = unit.lessons || [];
+                  const unitDoneCount = lessons.filter((l) =>
                     completedLessons.includes(l.id)
                   ).length;
-                  const unitPercent = Math.round((unitDoneCount / unit.lessons.length) * 100);
+                  const unitPercent = lessons.length
+                    ? Math.round((unitDoneCount / lessons.length) * 100)
+                    : 0;
 
                   return (
                     <section key={unit.id} className="space-y-4">
@@ -1463,7 +1439,7 @@ export default function App() {
                       </div>
 
                       <div className="flex flex-col items-center space-y-5 py-1">
-                        {unit.lessons.map((lesson) => {
+                        {lessons.map((lesson) => {
                           const isDone = completedLessons.includes(lesson.id);
                           const unlocked = isLessonUnlocked(lesson.id);
                           const isActive = unlocked && !isDone;
@@ -1610,7 +1586,8 @@ export default function App() {
                                   : 'bg-[#FAF2E6] text-[#9A6B2F] border-[#EAD8BE]'
                               }`}
                             >
-                              {u.isMet ? '✓' : '!'} {u.title} ({u.doneCount}/{u.totalCount})
+                              {u.isMet ? '✓' : '!'} {u.title}
+                              {u.totalCount > 0 ? ` (${u.doneCount}/${u.totalCount})` : ''}
                             </span>
                           ))}
                         </div>
@@ -1708,9 +1685,10 @@ export default function App() {
                     </h3>
                     <div className="space-y-2">
                       {UNITS.map((u) => {
-                        const total = u.lessons.length || 1;
-                        const done = u.lessons.filter((l) => completedLessons.includes(l.id)).length;
-                        const pct = Math.round((done / total) * 100);
+                        const lessons = u.lessons || [];
+                        const total = lessons.length || 1;
+                        const done = lessons.filter((l) => completedLessons.includes(l.id)).length;
+                        const pct = lessons.length ? Math.round((done / total) * 100) : 0;
                         return (
                           <div
                             key={u.id}
@@ -1721,7 +1699,7 @@ export default function App() {
                                 {u.number} · {u.title}
                               </span>
                               <span className="font-mono text-[#7A6F63] shrink-0">
-                                {done}/{total} ({pct}%)
+                                {done}/{lessons.length} ({pct}%)
                               </span>
                             </div>
                             <div className="w-full h-1.5 rounded-full bg-[#EFE8DB] overflow-hidden">
