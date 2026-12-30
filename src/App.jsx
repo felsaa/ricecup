@@ -28,6 +28,8 @@ import {
   Check,
   Compass,
   Sparkles,
+  TrendingDown,
+  Package,
 } from 'lucide-react';
 
 import {
@@ -44,6 +46,8 @@ import {
   EXPRESSION_IMAGES,
   getLinesForMood,
   pickVariant,
+  resolveMoodKey,
+  buildHomeTelemetry,
   applyDailyDecay,
 } from './data/companion';
 
@@ -53,6 +57,13 @@ const TYPEWRITER_MS = 34;
 const HOLD_AFTER_TYPING_MS = 15000;
 const CROSSFADE_MS = 650;
 const WIFE_FALLBACK_IMAGE = '/wife/happy.webp';
+
+const PARAM_META = {
+  security: { icon: Shield, barClass: 'bg-[#6F8F72]', badgeClass: 'text-[#4F6E52] bg-[#EEF4EE] border-[#CFE0CF]' },
+  affection: { icon: Heart, barClass: 'bg-[#C97D6E]', badgeClass: 'text-[#B36255] bg-[#FBF0EE] border-[#EED2CD]' },
+  hunger: { icon: Utensils, barClass: 'bg-[#D4A159]', badgeClass: 'text-[#9A6B2F] bg-[#FAF2E6] border-[#EAD8BE]' },
+  health: { icon: Activity, barClass: 'bg-[#7A9C88]', badgeClass: 'text-[#466855] bg-[#EDF3EF] border-[#C6D8CE]' },
+};
 
 const INTRO_SCENES = [
   {
@@ -177,22 +188,20 @@ function clamp(v) {
   return Math.max(0, Math.min(100, Math.round(v)));
 }
 
-function resolveMoodKey(home, completedCount) {
-  const stats = home?.stats || { security: 60, affection: 75, hunger: 70, health: 90 };
-  const rentDueDays = typeof home?.rentDueDays === 'number' ? home.rentDueDays : 7;
-
-  if (stats.health < 45) return 'sick';
-  if (stats.hunger < 35) return 'hungry';
-  if (rentDueDays <= 2 || stats.security < 35) return 'worried';
-  if (stats.affection >= 88 && stats.security >= 70) return 'love';
-  if (completedCount > 0 && completedCount % 4 === 0) return 'relieved';
-  if (stats.affection < 55) return 'sad';
-  return 'safe';
+function getItemDeltas(item) {
+  const deltas = [];
+  if (item.resetsRent) deltas.push({ label: 'Alquiler 7d', cls: 'bg-[#EEF4EE] text-[#4F6E52] border-[#CFE0CF]' });
+  if (item.effect?.hunger) deltas.push({ label: `+${item.effect.hunger} Saciedad`, cls: 'bg-[#FAF2E6] text-[#9A6B2F] border-[#EAD8BE]' });
+  if (item.effect?.health) deltas.push({ label: `+${item.effect.health} Salud`, cls: 'bg-[#EDF3EF] text-[#466855] border-[#C6D8CE]' });
+  if (item.effect?.security) deltas.push({ label: `+${item.effect.security} Seguridad`, cls: 'bg-[#EEF4EE] text-[#4F6E52] border-[#CFE0CF]' });
+  if (item.effect?.affection) deltas.push({ label: `+${item.effect.affection} Afecto`, cls: 'bg-[#FBF0EE] text-[#B36255] border-[#EED2CD]' });
+  return deltas;
 }
 
 export default function App() {
   const [data, setData] = useState(loadState);
   const [tab, setTab] = useState('wife');
+  const [homeFilter, setHomeFilter] = useState('all'); // all | urgent | pantry
   const [introIdx, setIntroIdx] = useState(0);
   const [importMsg, setImportMsg] = useState('');
   const [imgError, setImgError] = useState(false);
@@ -249,6 +258,11 @@ export default function App() {
   const completedLessons = data.completedLessons || [];
   const mentorState = data.mentor || createInitialMentorState();
   const mentorFeedback = getMentorFeedback(mentorState, completedLessons.length);
+
+  const homeTelemetry = useMemo(
+    () => buildHomeTelemetry(data.home, completedLessons.length),
+    [data.home, completedLessons.length]
+  );
 
   const moodKey = resolveMoodKey(data.home, completedLessons.length);
   const moodCfg = WIFE_STATES[moodKey] || WIFE_STATES.safe;
@@ -353,9 +367,9 @@ export default function App() {
     ? Math.round((completedLessons.length / totalLessons) * 100)
     : 0;
 
-  const rentDueDays = typeof data.home.rentDueDays === 'number' ? data.home.rentDueDays : 7;
   const stats = data.home.stats;
   const isWifeTab = tab === 'wife';
+  const isHomeTab = tab === 'home';
 
   const isLessonUnlocked = (lessonId) => {
     const idx = allLessonIds.indexOf(lessonId);
@@ -652,6 +666,34 @@ export default function App() {
         { icon: Activity, value: `${stats.health}%`, cls: 'bg-[#EDF3EF]/90 text-[#466855] border-[#C6D8CE]' },
       ];
 
+  const filteredHomeItems = HOME_ITEMS.filter((item) => {
+    const owned = data.home.inventory[item.id] || 0;
+    if (homeFilter === 'pantry') return owned > 0;
+    if (homeFilter === 'urgent') {
+      return (
+        (item.resetsRent && homeTelemetry.rentDueDays <= 2) ||
+        (item.id === 'comida' && stats.hunger < 55) ||
+        (item.id === 'medicina' && stats.health < 65) ||
+        (item.id === 'ropa' && stats.security < 50)
+      );
+    }
+    return true;
+  });
+
+  const rentToneClass =
+    homeTelemetry.rentDueDays <= 1
+      ? 'bg-[#F9EDED] border-[#EACCCC] text-[#8F4343]'
+      : homeTelemetry.rentDueDays <= 3
+      ? 'bg-[#FAF2E6] border-[#EAD8BE] text-[#9A6B2F]'
+      : 'bg-[#FFFCF7] border-[#E6DDD0] text-[#52483E]';
+
+  const rentBarClass =
+    homeTelemetry.rentDueDays <= 1
+      ? 'bg-[#C96E6E]'
+      : homeTelemetry.rentDueDays <= 3
+      ? 'bg-[#D4A159]'
+      : 'bg-[#6F8F72]';
+
   const breathDuration =
     activeMood.key === 'sick' || activeMood.key === 'sleepy' ? '8.5s' : '6.2s';
 
@@ -688,32 +730,49 @@ export default function App() {
             <header className="px-3.5 pt-3 pb-2.5 flex items-center justify-between border-b border-[#E6DDD0] bg-[#FFFCF7] shrink-0 gap-2">
               <button onClick={() => setTab('wife')} className="text-left min-w-0">
                 <div className="font-bold text-sm leading-none truncate text-[#3E362E]">
-                  {tab === 'home' ? 'Hogar' : companionLabel}
+                  {isHomeTab ? 'Hogar' : companionLabel}
                 </div>
                 <div className={`text-[10px] font-semibold mt-1 ${activeMood.color}`}>
                   {activeMood.label}
                 </div>
               </button>
 
-              <div className="flex items-center gap-1 flex-wrap justify-end">
-                {hudChips.map((chip, idx) => {
-                  const Icon = chip.icon;
-                  return (
-                    <div
-                      key={idx}
-                      className={`flex items-center gap-0.5 px-1.5 py-0.5 rounded-full border text-[10px] font-bold ${chip.cls}`}
-                    >
-                      <Icon size={10} /> {chip.value}
-                    </div>
-                  );
-                })}
-              </div>
+              {isHomeTab ? (
+                <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-bold bg-[#FAF2E6] text-[#9A6B2F] border-[#EAD8BE]">
+                    <Wallet size={11} /> ${homeTelemetry.funds}
+                  </div>
+                  <div
+                    className={`flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-bold ${
+                      homeTelemetry.rentDueDays <= 2
+                        ? 'bg-[#F9EDED] text-[#8F4343] border-[#EACCCC]'
+                        : 'bg-[#EEF4EE] text-[#4F6E52] border-[#CFE0CF]'
+                    }`}
+                  >
+                    <CalendarDays size={11} /> {homeTelemetry.rentDueDays}d
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center gap-1 flex-wrap justify-end">
+                  {hudChips.map((chip, idx) => {
+                    const Icon = chip.icon;
+                    return (
+                      <div
+                        key={idx}
+                        className={`flex items-center gap-0.5 px-1.5 py-0.5 rounded-full border text-[10px] font-bold ${chip.cls}`}
+                      >
+                        <Icon size={10} /> {chip.value}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </header>
           )}
 
           <main
             className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden ${
-              isWifeTab ? 'p-0' : 'px-4 py-3.5 pb-24 sm:pb-6 space-y-5'
+              isWifeTab ? 'p-0' : 'px-4 py-3.5 pb-24 sm:pb-6 space-y-4'
             }`}
           >
             {isWifeTab && (
@@ -743,11 +802,12 @@ export default function App() {
                       }}
                       style={{
                         transition: `opacity ${CROSSFADE_MS}ms ease-in-out`,
-                        opacity: prevPortraitSrc && prevPortraitSrc !== portraitSrc
-                          ? crossfadeActive
-                            ? 1
-                            : 0
-                          : 1,
+                        opacity:
+                          prevPortraitSrc && prevPortraitSrc !== portraitSrc
+                            ? crossfadeActive
+                              ? 1
+                              : 0
+                            : 1,
                       }}
                       className="absolute inset-0 w-full h-full object-cover object-[50%_18%]"
                     />
@@ -799,6 +859,278 @@ export default function App() {
                     </p>
                   </div>
                 </div>
+              </div>
+            )}
+
+            {isHomeTab && (
+              <div className="space-y-4">
+                {/* Tarjeta de Supervivencia y Runway */}
+                <section className={`p-3.5 rounded-3xl border space-y-3 shadow-sm ${rentToneClass}`}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="space-y-0.5">
+                      <div className="text-[10px] font-bold uppercase tracking-wider opacity-75">
+                        Alquiler y autonomía
+                      </div>
+                      <div className="text-sm font-extrabold">
+                        {homeTelemetry.rentDueDays === 0
+                          ? 'Alquiler vencido — seguridad en caída'
+                          : `Vence en ${homeTelemetry.rentDueDays} ${
+                              homeTelemetry.rentDueDays === 1 ? 'día' : 'días'
+                            }`}
+                      </div>
+                    </div>
+                    <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-xl bg-black/5 shrink-0">
+                      ${homeTelemetry.rentCost} / {homeTelemetry.rentCycleDays}d
+                    </span>
+                  </div>
+
+                  <div className="w-full h-2 rounded-full bg-black/10 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all ${rentBarClass}`}
+                      style={{ width: `${homeTelemetry.rentCoveragePct}%` }}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 pt-0.5">
+                    <div className="p-2 rounded-2xl bg-[#FFFCF7]/75 border border-black/5">
+                      <div className="text-[10px] text-[#7A6F63]">Autonomía</div>
+                      <div className="text-xs font-black text-[#3E362E] font-mono">
+                        ~{homeTelemetry.runwayDays}d
+                      </div>
+                    </div>
+                    <div className="p-2 rounded-2xl bg-[#FFFCF7]/75 border border-black/5">
+                      <div className="text-[10px] text-[#7A6F63]">Alquiler</div>
+                      <div
+                        className={`text-xs font-black font-mono ${
+                          homeTelemetry.rentDeficit === 0 ? 'text-[#4F6E52]' : 'text-[#8F4343]'
+                        }`}
+                      >
+                        {homeTelemetry.rentDeficit === 0
+                          ? 'Cubierto'
+                          : `-$${homeTelemetry.rentDeficit}`}
+                      </div>
+                    </div>
+                    <div className="p-2 rounded-2xl bg-[#FFFCF7]/75 border border-black/5">
+                      <div className="text-[10px] text-[#7A6F63]">Despensa</div>
+                      <div className="text-xs font-black text-[#3E362E] font-mono">
+                        {homeTelemetry.inventoryCount} ítems
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="text-[11px] leading-relaxed bg-[#FFFCF7]/75 border border-black/5 rounded-2xl p-2.5 text-[#4A4138]">
+                    <span className="font-bold">Motivo de ánimo actual:</span>{' '}
+                    {homeTelemetry.driverReason}
+                    {data.home.lastEvent && (
+                      <div className="text-[10px] text-[#7A6F63] mt-1 italic">
+                        Último evento: {data.home.lastEvent}
+                      </div>
+                    )}
+                  </div>
+                </section>
+
+                {/* Desglose detallado de parámetros */}
+                <section className="space-y-2">
+                  <div className="flex items-center justify-between px-1">
+                    <h2 className="text-xs font-bold text-[#3E362E]">Detalle de parámetros</h2>
+                    {homeTelemetry.alerts.length > 0 ? (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F9EDED] text-[#8F4343] border border-[#EACCCC]">
+                        {homeTelemetry.alerts.length} crítico{homeTelemetry.alerts.length > 1 ? 's' : ''}
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-semibold text-[#4F6E52]">Todo bajo control</span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2">
+                    {homeTelemetry.paramDetails.map((param) => {
+                      const meta = PARAM_META[param.key] || PARAM_META.security;
+                      const Icon = meta.icon;
+                      return (
+                        <div
+                          key={param.key}
+                          className={`p-3 rounded-2xl border space-y-2 shadow-sm ${
+                            param.isCritical
+                              ? 'bg-[#F9EDED] border-[#EACCCC]'
+                              : 'bg-[#FFFCF7] border-[#E6DDD0]'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <span
+                                className={`w-7 h-7 rounded-xl border flex items-center justify-center ${meta.badgeClass}`}
+                              >
+                                <Icon size={14} />
+                              </span>
+                              <div>
+                                <div className="text-xs font-bold text-[#3E362E] leading-none">
+                                  {param.label}
+                                </div>
+                                <div className="text-[10px] text-[#7A6F63] mt-0.5">
+                                  Umbral crítico: <{param.threshold}%
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="text-right">
+                              <div className="text-sm font-black font-mono text-[#3E362E] leading-none">
+                                {param.value}%
+                              </div>
+                              <div className="text-[10px] text-[#8F4343] font-mono inline-flex items-center gap-0.5 mt-0.5">
+                                <TrendingDown size={10} /> -{param.dailyDecay}/día
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="w-full h-1.5 rounded-full bg-[#EFE8DB] overflow-hidden">
+                            <div
+                              className={`h-full rounded-full transition-all ${
+                                param.isCritical ? 'bg-[#C96E6E]' : meta.barClass
+                              }`}
+                              style={{ width: `${param.value}%` }}
+                            />
+                          </div>
+
+                          <div className="text-[10px] text-[#6B6054]">{param.note}</div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                {/* Cuidar del hogar */}
+                <section className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 px-1">
+                    <h2 className="text-xs font-bold text-[#3E362E]">Cuidar del hogar</h2>
+                    <div className="flex items-center gap-1 bg-[#EFE8DB] p-0.5 rounded-xl border border-[#DDD3C3]">
+                      {[
+                        { id: 'all', label: 'Todos' },
+                        { id: 'urgent', label: 'Urgentes' },
+                        { id: 'pantry', label: `Despensa (${homeTelemetry.inventoryCount})` },
+                      ].map((f) => (
+                        <button
+                          key={f.id}
+                          onClick={() => setHomeFilter(f.id)}
+                          className={`px-2 py-1 rounded-lg text-[10px] font-bold transition ${
+                            homeFilter === f.id
+                              ? 'bg-[#FFFCF7] text-[#3E362E] shadow-sm'
+                              : 'text-[#7A6F63]'
+                          }`}
+                        >
+                          {f.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {filteredHomeItems.length === 0 ? (
+                    <div className="p-4 rounded-2xl bg-[#FFFCF7] border border-dashed border-[#DDD3C3] text-center text-xs text-[#7A6F63] flex flex-col items-center gap-1.5">
+                      <Package size={18} />
+                      <span>
+                        {homeFilter === 'pantry'
+                          ? 'No tienes ítems guardados en la despensa.'
+                          : 'No hay urgencias activas en este momento.'}
+                      </span>
+                    </div>
+                  ) : (
+                    filteredHomeItems.map((item) => {
+                      const owned = data.home.inventory[item.id] || 0;
+                      const canAfford = data.home.funds >= item.cost;
+                      const missing = Math.max(0, item.cost - data.home.funds);
+                      const deltas = getItemDeltas(item);
+
+                      return (
+                        <div
+                          key={item.id}
+                          className="p-3 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] space-y-2 shadow-sm"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0 flex-1">
+                              <div className="text-xs font-bold text-[#3E362E] flex items-center gap-1.5">
+                                <span>{item.name}</span>
+                                {owned > 0 && (
+                                  <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-[#EEF4EE] text-[#4F6E52] border border-[#CFE0CF] font-mono">
+                                    x{owned}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-[11px] text-[#7A6F63] mt-0.5">{item.desc}</div>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {owned > 0 && (
+                                <button
+                                  onClick={() => applyItemEffect(item, true)}
+                                  className="px-2.5 py-1.5 rounded-xl bg-[#6F8F72] text-[#FFFCF7] text-[11px] font-bold"
+                                >
+                                  Usar
+                                </button>
+                              )}
+                              <button
+                                disabled={!canAfford}
+                                onClick={() => applyItemEffect(item, false)}
+                                className="px-2.5 py-1.5 rounded-xl bg-[#C97D6E] disabled:bg-[#E6DDD0] disabled:text-[#9A8E82] text-[#FFFCF7] text-[11px] font-bold"
+                              >
+                                ${item.cost}
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5">
+                            <div className="flex items-center gap-1 flex-wrap">
+                              {deltas.map((d) => (
+                                <span
+                                  key={d.label}
+                                  className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md border ${d.cls}`}
+                                >
+                                  {d.label}
+                                </span>
+                              ))}
+                            </div>
+                            <span
+                              className={`text-[10px] font-mono font-semibold ${
+                                canAfford ? 'text-[#4F6E52]' : 'text-[#8F4343]'
+                              }`}
+                            >
+                              {canAfford ? 'Disponible' : `Falta $${missing}`}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </section>
+
+                {/* Respaldo de partida */}
+                <section className="space-y-2 pt-2 border-t border-[#E6DDD0]">
+                  <div className="text-[11px] font-bold text-[#7A6F63] px-1">
+                    Respaldo de partida
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      onClick={handleExportJson}
+                      className="py-2.5 rounded-xl bg-[#FFFCF7] border border-[#E6DDD0] text-[#52483E] text-xs font-semibold flex items-center justify-center gap-1.5"
+                    >
+                      <Download size={14} /> Exportar JSON
+                    </button>
+                    <button
+                      onClick={() => fileInputRef.current?.click()}
+                      className="py-2.5 rounded-xl bg-[#FFFCF7] border border-[#E6DDD0] text-[#52483E] text-xs font-semibold flex items-center justify-center gap-1.5"
+                    >
+                      <Upload size={14} /> Importar JSON
+                    </button>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="application/json"
+                      onChange={handleImportJson}
+                      className="hidden"
+                    />
+                  </div>
+                  {importMsg && (
+                    <div className="text-center text-[11px] text-[#4F6E52]">{importMsg}</div>
+                  )}
+                </section>
               </div>
             )}
 
@@ -1077,133 +1409,6 @@ export default function App() {
                       </div>
                     );
                   })}
-                </div>
-              </div>
-            )}
-
-            {tab === 'home' && (
-              <div className="space-y-4">
-                <div
-                  className={`p-3 rounded-2xl border flex items-center justify-between gap-2 shadow-sm ${
-                    rentDueDays <= 2
-                      ? 'bg-[#F9EDED] border-[#EACCCC] text-[#8F4343]'
-                      : 'bg-[#FFFCF7] border-[#E6DDD0] text-[#52483E]'
-                  }`}
-                >
-                  <div className="flex items-center gap-2 text-xs font-semibold">
-                    <CalendarDays size={15} />
-                    <span>
-                      {rentDueDays === 0
-                        ? 'Alquiler vencido — Seguridad en riesgo'
-                        : `Próximo pago de alquiler en ${rentDueDays} ${
-                            rentDueDays === 1 ? 'día' : 'días'
-                          }`}
-                    </span>
-                  </div>
-                  <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-lg bg-black/5">
-                    $45
-                  </span>
-                </div>
-
-                <div className="p-3.5 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] grid grid-cols-2 gap-3 shadow-sm">
-                  {[
-                    { label: 'Seguridad', val: stats.security, icon: Shield, color: 'bg-[#6F8F72]' },
-                    { label: 'Afecto', val: stats.affection, icon: Heart, color: 'bg-[#C97D6E]' },
-                    { label: 'Saciedad', val: stats.hunger, icon: Utensils, color: 'bg-[#D4A159]' },
-                    { label: 'Salud', val: stats.health, icon: Activity, color: 'bg-[#7A9C88]' },
-                  ].map((bar) => {
-                    const Icon = bar.icon;
-                    return (
-                      <div key={bar.label} className="space-y-1">
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span className="flex items-center gap-1 text-[#52483E] font-semibold">
-                            <Icon size={12} /> {bar.label}
-                          </span>
-                          <span className="font-mono text-[#7A6F63]">{bar.val}%</span>
-                        </div>
-                        <div className="w-full h-1.5 rounded-full bg-[#EFE8DB] overflow-hidden">
-                          <div
-                            className={`h-full rounded-full ${bar.color} transition-all`}
-                            style={{ width: `${bar.val}%` }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between px-1">
-                    <span className="text-xs font-bold text-[#3E362E]">Cuidar del hogar</span>
-                    <span className="text-xs font-bold text-[#9A6B2F]">
-                      Fondos: ${data.home.funds}
-                    </span>
-                  </div>
-
-                  {HOME_ITEMS.map((item) => {
-                    const owned = data.home.inventory[item.id] || 0;
-                    const canAfford = data.home.funds >= item.cost;
-                    return (
-                      <div
-                        key={item.id}
-                        className="p-3 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] flex items-center justify-between gap-3 shadow-sm"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="text-xs font-bold text-[#3E362E]">
-                            {item.name}{' '}
-                            {owned > 0 && (
-                              <span className="text-[#6F8F72] font-mono">x{owned}</span>
-                            )}
-                          </div>
-                          <div className="text-[11px] text-[#7A6F63] mt-0.5">{item.desc}</div>
-                        </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          {owned > 0 && (
-                            <button
-                              onClick={() => applyItemEffect(item, true)}
-                              className="px-2.5 py-1.5 rounded-xl bg-[#6F8F72] text-[#FFFCF7] text-[11px] font-bold"
-                            >
-                              Usar
-                            </button>
-                          )}
-                          <button
-                            disabled={!canAfford}
-                            onClick={() => applyItemEffect(item, false)}
-                            className="px-2.5 py-1.5 rounded-xl bg-[#C97D6E] disabled:bg-[#E6DDD0] disabled:text-[#9A8E82] text-[#FFFCF7] text-[11px] font-bold"
-                          >
-                            ${item.cost}
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div className="space-y-2 pt-2 border-t border-[#E6DDD0]">
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      onClick={handleExportJson}
-                      className="py-2.5 rounded-xl bg-[#FFFCF7] border border-[#E6DDD0] text-[#52483E] text-xs font-semibold flex items-center justify-center gap-1.5"
-                    >
-                      <Download size={14} /> Exportar JSON
-                    </button>
-                    <button
-                      onClick={() => fileInputRef.current?.click()}
-                      className="py-2.5 rounded-xl bg-[#FFFCF7] border border-[#E6DDD0] text-[#52483E] text-xs font-semibold flex items-center justify-center gap-1.5"
-                    >
-                      <Upload size={14} /> Importar JSON
-                    </button>
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="application/json"
-                      onChange={handleImportJson}
-                      className="hidden"
-                    />
-                  </div>
-                  {importMsg && (
-                    <div className="text-center text-[11px] text-[#4F6E52]">{importMsg}</div>
-                  )}
                 </div>
               </div>
             )}
@@ -1498,10 +1703,10 @@ export default function App() {
         >
           {[
             { id: 'wife', label: 'Esposa', icon: Heart },
+            { id: 'home', label: 'Hogar', icon: Home },
             { id: 'route', label: 'Ruta', icon: MapIcon },
             { id: 'practice', label: 'Repaso', icon: Play },
             { id: 'mentor', label: 'Mentor', icon: Compass },
-            { id: 'home', label: 'Hogar', icon: Home },
           ].map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;

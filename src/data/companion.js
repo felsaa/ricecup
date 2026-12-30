@@ -1,5 +1,8 @@
 import { COMPANION_MESSAGES } from './companionMessages';
 
+export const RENT_COST = 45;
+export const RENT_CYCLE_DAYS = 7;
+
 export const EXPRESSION_IMAGES = {
   care: '/wife/care.webp',
   focused_proud: '/wife/focused_proud.webp',
@@ -35,8 +38,8 @@ export const HOME_ITEMS = [
   {
     id: 'alquiler',
     name: 'Pago de alquiler',
-    cost: 45,
-    desc: 'Cubre el cuarto por 7 días y devuelve la tranquilidad.',
+    cost: RENT_COST,
+    desc: `Cubre el cuarto por ${RENT_CYCLE_DAYS} días y devuelve la tranquilidad.`,
     resetsRent: true,
     effect: { security: 40, affection: 12 },
     reactionMood: 'relieved',
@@ -230,10 +233,11 @@ export function pickVariant(stateCfg, userName, seed = 0, extraLines = [], fallb
   const images = stateCfg?.images || ['/wife/happy.webp'];
   const combined = [...(stateCfg?.lines || []), ...(extraLines || [])];
   const safeSeed = Math.abs(Number(seed) || 0);
-  const defaultExpr = images[safeSeed % images.length]
-    ?.split('/')
-    .pop()
-    ?.replace('.webp', '') || fallbackExpression;
+  const defaultExpr =
+    images[safeSeed % images.length]
+      ?.split('/')
+      .pop()
+      ?.replace('.webp', '') || fallbackExpression;
 
   const chosen =
     combined.length > 0
@@ -249,10 +253,120 @@ export function pickVariant(stateCfg, userName, seed = 0, extraLines = [], fallb
   };
 }
 
+export function resolveMoodKey(home, completedCount = 0) {
+  const stats = home?.stats ?? { security: 60, affection: 75, hunger: 70, health: 90 };
+  const rentDueDays = typeof home?.rentDueDays === 'number' ? home.rentDueDays : RENT_CYCLE_DAYS;
+
+  if (stats.health < 45) return 'sick';
+  if (stats.hunger < 35) return 'hungry';
+  if (rentDueDays <= 2 || stats.security < 35) return 'worried';
+  if (stats.affection >= 88 && stats.security >= 70) return 'love';
+  if (completedCount > 0 && completedCount % 4 === 0) return 'relieved';
+  if (stats.affection < 55) return 'sad';
+  return 'safe';
+}
+
+export function buildHomeTelemetry(home, completedCount = 0) {
+  const stats = home?.stats ?? { security: 60, affection: 75, hunger: 70, health: 90 };
+  const funds = Number(home?.funds ?? 0);
+  const rentDueDays = typeof home?.rentDueDays === 'number' ? home.rentDueDays : RENT_CYCLE_DAYS;
+  const inventory = home?.inventory ?? {};
+
+  const rentCoveragePct = Math.max(
+    0,
+    Math.min(100, Math.round((rentDueDays / RENT_CYCLE_DAYS) * 100))
+  );
+  const rentDeficit = Math.max(0, RENT_COST - funds);
+  const cyclesAffordable = Math.floor(funds / RENT_COST);
+  const runwayDays = rentDueDays + cyclesAffordable * RENT_CYCLE_DAYS;
+
+  const isHungryPenalty = stats.hunger < 30;
+  const isRentOverdue = rentDueDays === 0;
+
+  const paramDetails = [
+    {
+      key: 'security',
+      label: 'Seguridad',
+      value: stats.security,
+      threshold: 35,
+      dailyDecay: isRentOverdue ? 13 : 5,
+      moodImpact: 'worried',
+      isCritical: stats.security < 35,
+      note: isRentOverdue ? 'Alquiler vencido (-8 extra/día)' : 'Estable si cubres el alquiler',
+    },
+    {
+      key: 'affection',
+      label: 'Afecto',
+      value: stats.affection,
+      threshold: 55,
+      dailyDecay: 3,
+      moodImpact: 'sad',
+      isCritical: stats.affection < 55,
+      note: stats.affection >= 88 ? 'Vínculo alto (activa gratitud)' : 'Cae lento si no atiendes el hogar',
+    },
+    {
+      key: 'hunger',
+      label: 'Saciedad',
+      value: stats.hunger,
+      threshold: 35,
+      dailyDecay: 9,
+      moodImpact: 'hungry',
+      isCritical: stats.hunger < 35,
+      note: isHungryPenalty ? 'Penaliza Salud (-6/día)' : 'Principal gasto diario de energía',
+    },
+    {
+      key: 'health',
+      label: 'Salud',
+      value: stats.health,
+      threshold: 45,
+      dailyDecay: isHungryPenalty ? 6 : 2,
+      moodImpact: 'sick',
+      isCritical: stats.health < 45,
+      note: isHungryPenalty ? 'Cae rápido por falta de comida' : 'Protegida mientras haya saciedad',
+    },
+  ];
+
+  const alerts = paramDetails.filter((p) => p.isCritical);
+  const driverMoodKey = resolveMoodKey(home, completedCount);
+
+  let driverReason = 'Parámetros estables y alquiler dentro de margen.';
+  if (stats.health < 45) {
+    driverReason = `Salud en ${stats.health}% (bajo el umbral de 45%).`;
+  } else if (stats.hunger < 35) {
+    driverReason = `Saciedad en ${stats.hunger}% (bajo el umbral de 35%).`;
+  } else if (rentDueDays <= 2 || stats.security < 35) {
+    driverReason =
+      rentDueDays <= 2
+        ? `Alquiler por vencer en ${rentDueDays} ${rentDueDays === 1 ? 'día' : 'días'}.`
+        : `Seguridad en ${stats.security}% (bajo el umbral de 35%).`;
+  } else if (stats.affection >= 88 && stats.security >= 70) {
+    driverReason = 'Vínculo alto y hogar sólido.';
+  } else if (completedCount > 0 && completedCount % 4 === 0) {
+    driverReason = 'Hito de estudio completado.';
+  } else if (stats.affection < 55) {
+    driverReason = `Afecto en ${stats.affection}% (bajo el umbral de 55%).`;
+  }
+
+  return {
+    funds,
+    rentCost: RENT_COST,
+    rentCycleDays: RENT_CYCLE_DAYS,
+    rentDueDays,
+    rentCoveragePct,
+    rentDeficit,
+    runwayDays,
+    inventoryCount: Object.values(inventory).reduce((acc, n) => acc + (Number(n) || 0), 0),
+    paramDetails,
+    alerts,
+    driverMoodKey,
+    driverReason,
+  };
+}
+
 export function applyDailyDecay(home, todayStr) {
   const fallback = {
     funds: 30,
-    rentDueDays: 7,
+    rentDueDays: RENT_CYCLE_DAYS,
     lastDecayDate: todayStr,
     stats: { security: 60, affection: 75, hunger: 70, health: 90 },
     inventory: { comida: 1, alquiler: 0, medicina: 0, ropa: 0, regalo: 0 },
@@ -279,7 +393,7 @@ export function applyDailyDecay(home, todayStr) {
   }
 
   const clamp = (v) => Math.max(0, Math.min(100, Math.round(v)));
-  const prevRent = typeof home.rentDueDays === 'number' ? home.rentDueDays : 7;
+  const prevRent = typeof home.rentDueDays === 'number' ? home.rentDueDays : RENT_CYCLE_DAYS;
   const nextRent = Math.max(0, prevRent - elapsedDays);
   const overduePenalty = nextRent === 0 ? 8 * elapsedDays : 0;
 
@@ -306,17 +420,7 @@ export function applyDailyDecay(home, todayStr) {
 }
 
 export function getWifeMood(home, userName, completedCount = 0, seed = 0) {
-  const stats = home?.stats || { security: 60, affection: 75, hunger: 70, health: 90 };
-  const rentDueDays = typeof home?.rentDueDays === 'number' ? home.rentDueDays : 7;
-
-  let key = 'safe';
-  if (stats.health < 45) key = 'sick';
-  else if (stats.hunger < 35) key = 'hungry';
-  else if (rentDueDays <= 2 || stats.security < 35) key = 'worried';
-  else if (stats.affection >= 88 && stats.security >= 70) key = 'love';
-  else if (completedCount > 0 && completedCount % 4 === 0) key = 'relieved';
-  else if (stats.affection < 55) key = 'sad';
-
+  const key = resolveMoodKey(home, completedCount);
   const cfg = WIFE_STATES[key] || WIFE_STATES.safe;
   const extraLines = MOOD_EXTRA_LINES[key] || [];
   const variant = pickVariant(cfg, userName, seed + completedCount, extraLines, key);
