@@ -26,11 +26,13 @@ import {
   Wallet,
   CalendarDays,
   Check,
-  Compass,
   Sparkles,
   TrendingDown,
   Package,
   Receipt,
+  BarChart3,
+  Zap,
+  X,
 } from 'lucide-react';
 
 import {
@@ -98,6 +100,15 @@ function getNowStamp() {
   return new Date().toISOString().slice(0, 16).replace('T', ' ');
 }
 
+function createInitialTelemetry() {
+  return {
+    attempts: 0,
+    firstTryCorrect: 0,
+    retriesResolved: 0,
+    jobPayouts: [],
+  };
+}
+
 function createInitialState() {
   return {
     onboarded: false,
@@ -105,8 +116,10 @@ function createInitialState() {
     wifeName: '',
     xp: 0,
     streak: 1,
+    mentorBuffActive: false,
     completedLessons: [],
     completedJobs: [],
+    telemetry: createInitialTelemetry(),
     mentor: createInitialMentorState(),
     home: {
       funds: 30,
@@ -141,7 +154,9 @@ function loadState() {
         ...parsed,
         userName: '',
         wifeName: '',
+        mentorBuffActive: Boolean(parsed.mentorBuffActive),
         completedJobs: Array.isArray(parsed.completedJobs) ? parsed.completedJobs : [],
+        telemetry: { ...createInitialTelemetry(), ...(parsed.telemetry || {}) },
         mentor: { ...createInitialMentorState(), ...(parsed.mentor || {}) },
         home: applyDailyDecay(parsed.home, getTodayStr()),
       };
@@ -230,6 +245,7 @@ export default function App() {
   const [tab, setTab] = useState('wife');
   const [homeFilter, setHomeFilter] = useState('all'); // all | urgent | pantry
   const [jobFilter, setJobFilter] = useState('all'); // all | ready | easy | medium | hard
+  const [showMentorModal, setShowMentorModal] = useState(false);
   const [financeNotice, setFinanceNotice] = useState('');
   const [introIdx, setIntroIdx] = useState(0);
   const [importMsg, setImportMsg] = useState('');
@@ -542,6 +558,19 @@ export default function App() {
     setChecked(true);
     setLastWasCorrect(right);
     if (!right) setMistakes((m) => m + 1);
+
+    setData((prev) => {
+      const t = { ...createInitialTelemetry(), ...(prev.telemetry || {}) };
+      return {
+        ...prev,
+        telemetry: {
+          ...t,
+          attempts: t.attempts + 1,
+          firstTryCorrect:
+            right && !currentExercise.isRetry ? t.firstTryCorrect + 1 : t.firstTryCorrect,
+        },
+      };
+    });
   };
 
   const handleNextExercise = () => {
@@ -577,11 +606,27 @@ export default function App() {
             const nextJobs = prev.completedJobs?.includes(activeLesson.id)
               ? prev.completedJobs
               : [...(prev.completedJobs || []), activeLesson.id];
+            const t = { ...createInitialTelemetry(), ...(prev.telemetry || {}) };
 
             return {
               ...prev,
               xp: prev.xp + Math.round(payout * 1.5),
               completedJobs: nextJobs,
+              telemetry: {
+                ...t,
+                retriesResolved: t.retriesResolved + resolvedRetry,
+                jobPayouts: [
+                  {
+                    jobId: activeLesson.id,
+                    title: activeLesson.title,
+                    difficulty: activeLesson.difficulty || 'easy',
+                    pay: payout,
+                    mistakes,
+                    at: stamp,
+                  },
+                  ...(t.jobPayouts || []),
+                ].slice(0, 20),
+              },
               mentor: computeUpdatedMentor(prev.mentor, {
                 type: 'stimulus_mastered',
               }),
@@ -610,10 +655,20 @@ export default function App() {
               `Lección: ${activeLesson.title}`,
               stamp
             );
+            const xpEarned = prev.mentorBuffActive
+              ? Math.round(activeLesson.xp * 1.2)
+              : activeLesson.xp;
+            const t = { ...createInitialTelemetry(), ...(prev.telemetry || {}) };
+
             return {
               ...prev,
-              xp: prev.xp + activeLesson.xp,
+              xp: prev.xp + xpEarned,
+              mentorBuffActive: false,
               completedLessons: [...prev.completedLessons, activeLesson.id],
+              telemetry: {
+                ...t,
+                retriesResolved: t.retriesResolved + resolvedRetry,
+              },
               mentor: computeUpdatedMentor(prev.mentor, {
                 type: 'lesson_complete',
                 accuracy: lessonAccuracy,
@@ -625,7 +680,7 @@ export default function App() {
                   ...creditedHome.inventory,
                   [droppedId]: (creditedHome.inventory[droppedId] || 0) + 1,
                 },
-                lastEvent: `Ganaste $${cashEarned} y conseguiste "${droppedItem.name}" para la casa.`,
+                lastEvent: `Ganaste $${cashEarned} (+${xpEarned} XP) y conseguiste "${droppedItem.name}".`,
               },
             };
           });
@@ -678,7 +733,9 @@ export default function App() {
             ...parsed,
             userName: '',
             wifeName: '',
+            mentorBuffActive: Boolean(parsed.mentorBuffActive),
             completedJobs: Array.isArray(parsed.completedJobs) ? parsed.completedJobs : [],
+            telemetry: { ...createInitialTelemetry(), ...(parsed.telemetry || {}) },
             mentor: { ...createInitialMentorState(), ...(parsed.mentor || {}) },
             home: applyDailyDecay(parsed.home, getTodayStr()),
           });
@@ -859,7 +916,15 @@ export default function App() {
             <header className="px-3.5 pt-3 pb-2.5 flex items-center justify-between border-b border-[#E6DDD0] bg-[#FFFCF7] shrink-0 gap-2">
               <button onClick={() => setTab('wife')} className="text-left min-w-0">
                 <div className="font-bold text-sm leading-none truncate text-[#3E362E]">
-                  {isHomeTab ? 'Hogar' : tab === 'jobs' ? 'Trabajos' : companionLabel}
+                  {isHomeTab
+                    ? 'Hogar'
+                    : tab === 'jobs'
+                    ? 'Trabajos'
+                    : tab === 'route'
+                    ? 'Academia'
+                    : tab === 'career'
+                    ? 'Carrera'
+                    : companionLabel}
                 </div>
                 <div className={`text-[10px] font-semibold mt-1 ${activeMood.color}`}>
                   {activeMood.label}
@@ -1327,6 +1392,51 @@ export default function App() {
                   </span>
                 </div>
 
+                <div className="p-3 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] shadow-sm space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div className="w-9 h-9 rounded-xl bg-[#EFE8DB] border border-[#DDD3C3] flex items-center justify-center text-lg shrink-0">
+                        {MENTOR.emoji}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-extrabold text-[#3E362E] leading-none">
+                          Potenciador de Mentor
+                        </div>
+                        <div className="text-[10px] text-[#7A6F63] mt-0.5 truncate">
+                          {data.mentorBuffActive
+                            ? 'Activo: +20% XP en la próxima lección'
+                            : 'Actívalo antes de estudiar o abre prompts'}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        onClick={() => setShowMentorModal(true)}
+                        className="px-2.5 py-1.5 rounded-xl bg-[#EFE8DB] border border-[#DDD3C3] text-[10px] font-bold text-[#3E362E]"
+                      >
+                        Prompts
+                      </button>
+                      <button
+                        onClick={() =>
+                          setData((prev) => ({
+                            ...prev,
+                            mentorBuffActive: !prev.mentorBuffActive,
+                          }))
+                        }
+                        className={`px-2.5 py-1.5 rounded-xl text-[10px] font-bold flex items-center gap-1 transition ${
+                          data.mentorBuffActive
+                            ? 'bg-[#6F8F72] text-[#FFFCF7]'
+                            : 'bg-[#FAF2E6] text-[#9A6B2F] border border-[#EAD8BE]'
+                        }`}
+                      >
+                        <Zap size={11} />
+                        {data.mentorBuffActive ? 'Activo' : '+20% XP'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
                 {UNITS.map((unit) => {
                   const unitDoneCount = unit.lessons.filter((l) =>
                     completedLessons.includes(l.id)
@@ -1515,7 +1625,7 @@ export default function App() {
                           ? isDone
                             ? `Tomar de nuevo (+$${payout})`
                             : `Aceptar encargo (+$${payout})`
-                          : `Completa ${eligibility.missingUnits.length} unidad(es) en Ruta`}
+                          : `Completa ${eligibility.missingUnits.length} unidad(es) en Academia`}
                       </button>
                     </div>
                   );
@@ -1523,84 +1633,180 @@ export default function App() {
               </div>
             )}
 
-            {tab === 'mentor' && (
-              <div className="space-y-4">
-                <div className="p-4 rounded-3xl bg-[#FFFCF7] border border-[#E6DDD0] space-y-3 shadow-sm">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-2xl bg-[#EFE8DB] border border-[#DDD3C3] flex items-center justify-center text-2xl shrink-0">
-                      {MENTOR.emoji}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <h2 className="font-extrabold text-base text-[#3E362E]">{MENTOR.title}</h2>
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EFE8DB] ${mentorFeedback.color}`}>
-                          {mentorFeedback.label}
-                        </span>
-                      </div>
-                      <div className="text-[11px] text-[#7A6F63]">{MENTOR.role}</div>
-                    </div>
-                  </div>
+            {tab === 'career' && (() => {
+              const t = { ...createInitialTelemetry(), ...(data.telemetry || {}) };
+              const firstTryRate =
+                t.attempts > 0 ? Math.round((t.firstTryCorrect / t.attempts) * 100) : 0;
+              const reworkRate =
+                t.attempts > 0
+                  ? Math.round(((t.attempts - t.firstTryCorrect) / t.attempts) * 100)
+                  : 0;
+              const totalJobEarnings = (t.jobPayouts || []).reduce((acc, j) => acc + j.pay, 0);
+              const avgJobPay =
+                (t.jobPayouts || []).length > 0
+                  ? Math.round(totalJobEarnings / t.jobPayouts.length)
+                  : 0;
 
-                  <p className="text-xs text-[#52483E] leading-relaxed">{MENTOR.bio}</p>
-
-                  <div className="text-[11px] italic text-[#4D4339] bg-[#F6F1E7] p-2.5 rounded-xl border border-[#E6DDD0]">
-                    “{mentorFeedback.quote}”
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3 pt-1">
-                    {[
-                      { label: 'Foco', val: mentorState.focus, color: 'bg-[#6F8F72]' },
-                      { label: 'Rigor diagnóstico', val: mentorState.rigor, color: 'bg-[#9A6B2F]' },
-                      { label: 'Pensamiento', val: mentorState.thinking, color: 'bg-[#7A9C88]' },
-                    ].map((bar) => (
-                      <div key={bar.label} className="space-y-1">
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span className="text-[#52483E] font-semibold">{bar.label}</span>
-                          <span className="font-mono text-[#7A6F63]">{bar.val}%</span>
+              return (
+                <div className="space-y-4">
+                  <section className="p-4 rounded-3xl bg-[#FFFCF7] border border-[#E6DDD0] space-y-3 shadow-sm">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-[#7A6F63]">
+                          Telemetría operativa
                         </div>
-                        <div className="w-full h-1.5 rounded-full bg-[#EFE8DB] overflow-hidden">
-                          <div
-                            className={`h-full rounded-full ${bar.color} transition-all`}
-                            style={{ width: `${bar.val}%` }}
-                          />
-                        </div>
+                        <h2 className="text-base font-extrabold text-[#3E362E]">
+                          Efectividad profesional
+                        </h2>
                       </div>
-                    ))}
-                    <div className="p-2 rounded-xl bg-[#F6F1E7] border border-[#E6DDD0] flex flex-col justify-center">
-                      <span className="text-[10px] text-[#7A6F63] font-semibold">Dudas resueltas</span>
-                      <span className="text-sm font-black font-mono text-[#3E362E]">
-                        {mentorState.doubts}
+                      <span className="text-[11px] font-mono font-bold px-2.5 py-1 rounded-xl bg-[#EEF4EE] text-[#4F6E52] border border-[#CFE0CF]">
+                        {data.xp} XP
                       </span>
                     </div>
-                  </div>
-                </div>
 
-                <div className="space-y-2.5">
-                  <div className="px-1 flex items-center justify-between">
-                    <div className="flex items-center gap-1.5 text-[#4F6E52] font-bold text-xs">
-                      <Brain size={14} /> Prompts Socráticos
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div className="p-3 rounded-2xl bg-[#F6F1E7] border border-[#E6DDD0]">
+                        <div className="text-[10px] text-[#7A6F63]">Acierto 1.er intento</div>
+                        <div className="text-lg font-black font-mono text-[#4F6E52]">
+                          {firstTryRate}%
+                        </div>
+                      </div>
+                      <div className="p-3 rounded-2xl bg-[#F6F1E7] border border-[#E6DDD0]">
+                        <div className="text-[10px] text-[#7A6F63]">Tasa de retrabajo</div>
+                        <div
+                          className={`text-lg font-black font-mono ${
+                            reworkRate <= 20 ? 'text-[#4F6E52]' : 'text-[#9A6B2F]'
+                          }`}
+                        >
+                          {reworkRate}%
+                        </div>
+                      </div>
+                      <div className="p-3 rounded-2xl bg-[#F6F1E7] border border-[#E6DDD0]">
+                        <div className="text-[10px] text-[#7A6F63]">Encargos cobrados</div>
+                        <div className="text-lg font-black font-mono text-[#3E362E]">
+                          {completedJobs.length}/{JOBS.length}
+                        </div>
+                      </div>
+                      <div className="p-3 rounded-2xl bg-[#F6F1E7] border border-[#E6DDD0]">
+                        <div className="text-[10px] text-[#7A6F63]">Pago promedio</div>
+                        <div className="text-lg font-black font-mono text-[#6F8F72]">
+                          ${avgJobPay}
+                        </div>
+                      </div>
                     </div>
-                    <span className="text-[10px] text-[#7A6F63] font-mono">
-                      Usados: {mentorState.promptsUsed}
+
+                    <div className="text-[11px] text-[#6B6054] flex items-center justify-between pt-1 border-t border-[#EDE6DA] font-mono">
+                      <span>Intentos: {t.attempts}</span>
+                      <span>Reintentos resueltos: {t.retriesResolved}</span>
+                      <span>Autonomía: ~{homeTelemetry.runwayDays}d</span>
+                    </div>
+                  </section>
+
+                  <section className="space-y-2">
+                    <h3 className="text-xs font-bold text-[#3E362E] px-1">
+                      Cobertura de Academia
+                    </h3>
+                    <div className="space-y-2">
+                      {UNITS.map((u) => {
+                        const total = u.lessons.length || 1;
+                        const done = u.lessons.filter((l) => completedLessons.includes(l.id)).length;
+                        const pct = Math.round((done / total) * 100);
+                        return (
+                          <div
+                            key={u.id}
+                            className="p-2.5 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] space-y-1.5"
+                          >
+                            <div className="flex items-center justify-between text-[11px]">
+                              <span className="font-bold text-[#3E362E] truncate">
+                                {u.number} · {u.title}
+                              </span>
+                              <span className="font-mono text-[#7A6F63] shrink-0">
+                                {done}/{total} ({pct}%)
+                              </span>
+                            </div>
+                            <div className="w-full h-1.5 rounded-full bg-[#EFE8DB] overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-[#6F8F72] transition-all"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
+
+                  <section className="space-y-2">
+                    <h3 className="text-xs font-bold text-[#3E362E] px-1">
+                      Historial de encargos cobrados
+                    </h3>
+                    {(t.jobPayouts || []).length === 0 ? (
+                      <div className="p-3 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] text-[11px] text-[#7A6F63]">
+                        Aún no hay cobros registrados en esta sesión.
+                      </div>
+                    ) : (
+                      <div className="rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] divide-y divide-[#EDE6DA] overflow-hidden">
+                        {t.jobPayouts.slice(0, 8).map((jp, idx) => (
+                          <div
+                            key={`${jp.jobId}-${idx}`}
+                            className="px-3 py-2 flex items-center justify-between gap-2 text-[11px]"
+                          >
+                            <div className="min-w-0">
+                              <div className="font-semibold text-[#3E362E] truncate">
+                                {jp.title}
+                              </div>
+                              <div className="text-[10px] text-[#7A6F63] font-mono">
+                                {jp.at} · errores: {jp.mistakes}
+                              </div>
+                            </div>
+                            <span className="font-mono font-bold text-[#4F6E52] shrink-0">
+                              +${jp.pay}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                </div>
+              );
+            })()}
+          </main>
+
+          {showMentorModal && (
+            <div className="absolute inset-0 bg-black/40 z-50 flex items-end sm:items-center justify-center p-3">
+              <div className="w-full max-h-[82%] bg-[#F6F1E7] border border-[#DDD3C3] rounded-3xl overflow-hidden flex flex-col shadow-xl">
+                <div className="px-4 py-3 bg-[#FFFCF7] border-b border-[#E6DDD0] flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Brain size={15} className="text-[#6F8F72]" />
+                    <span className="text-xs font-extrabold text-[#3E362E]">
+                      Prompts Socráticos ({mentorFeedback.label})
                     </span>
                   </div>
+                  <button
+                    onClick={() => setShowMentorModal(false)}
+                    className="p-1 rounded-lg text-[#7A6F63] hover:text-[#3E362E]"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
 
+                <div className="p-3.5 overflow-y-auto space-y-2.5">
                   {MENTOR.socraticPrompts.map((p) => {
                     const isCopied = copiedPromptId === p.id;
                     return (
                       <div
                         key={p.id}
-                        className="p-3.5 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] space-y-2 shadow-sm"
+                        className="p-3 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] space-y-2"
                       >
-                        <div className="text-sm font-bold flex items-center gap-2 text-[#3E362E]">
-                          <Terminal size={14} className="text-[#6F8F72]" /> {p.title}
+                        <div className="text-xs font-bold flex items-center gap-1.5 text-[#3E362E]">
+                          <Terminal size={13} className="text-[#6F8F72]" /> {p.title}
                         </div>
-                        <p className="text-xs text-[#52483E] leading-relaxed bg-[#F6F1E7] p-2.5 rounded-xl border border-[#E6DDD0]">
+                        <p className="text-[11px] text-[#52483E] leading-relaxed bg-[#F6F1E7] p-2 rounded-xl border border-[#E6DDD0]">
                           {p.text}
                         </p>
                         <button
                           onClick={() => handleCopyPrompt(p)}
-                          className={`w-full py-2 rounded-xl text-xs font-semibold border transition flex items-center justify-center gap-1.5 ${
+                          className={`w-full py-1.5 rounded-xl text-[11px] font-semibold border transition flex items-center justify-center gap-1.5 ${
                             isCopied
                               ? 'bg-[#EEF4EE] border-[#CFE0CF] text-[#4F6E52]'
                               : 'bg-[#EFE8DB] border-[#DDD3C3] text-[#3E362E]'
@@ -1608,7 +1814,7 @@ export default function App() {
                         >
                           {isCopied ? (
                             <>
-                              <Check size={14} /> Copiado (+Pensamiento)
+                              <Check size={13} /> Copiado
                             </>
                           ) : (
                             'Copiar prompt'
@@ -1619,8 +1825,8 @@ export default function App() {
                   })}
                 </div>
               </div>
-            )}
-          </main>
+            </div>
+          )}
 
           {activeLesson && (
             <div className="absolute inset-0 bg-[#F6F1E7] z-30 flex flex-col p-3.5 overflow-hidden">
@@ -1916,9 +2122,9 @@ export default function App() {
           {[
             { id: 'wife', label: 'Esposa', icon: Heart },
             { id: 'home', label: 'Hogar', icon: Home },
-            { id: 'route', label: 'Ruta', icon: MapIcon },
+            { id: 'route', label: 'Academia', icon: MapIcon },
             { id: 'jobs', label: 'Trabajos', icon: Briefcase },
-            { id: 'mentor', label: 'Mentor', icon: Compass },
+            { id: 'career', label: 'Carrera', icon: BarChart3 },
           ].map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
