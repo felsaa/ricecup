@@ -38,7 +38,14 @@ import {
 } from './data/mentor';
 import { DAILY_STIMULI } from './data/dailyStimuli';
 import { UNITS } from './data/curriculum';
-import { HOME_ITEMS, WIFE_STATES, getWifeMood, pickVariant, applyDailyDecay } from './data/companion';
+import {
+  HOME_ITEMS,
+  WIFE_STATES,
+  EXPRESSION_IMAGES,
+  getWifeMood,
+  pickVariant,
+  applyDailyDecay,
+} from './data/companion';
 
 const STORAGE_KEY = 'ricecup_home_v6';
 const NEUTRAL_USER_TOKEN = 'cariño';
@@ -50,7 +57,7 @@ const INTRO_SCENES = [
     image: '/wife/worried.webp',
     tag: 'Prólogo · 1/3',
     title: 'Empezar desde cero',
-    text: 'El dinero apenas alcanza y la pieza se enfría por las noches. No tienes influencias ni suerte de sobra, pero entiendes cómo piensan las máquinas… y tienes a alguien que camina a tu lado.',
+    text: 'El dinero apenas alcanza y la habitación se enfría por las noches. No tienes influencias ni suerte de sobra, pero entiendes cómo piensan las máquinas… y tienes a alguien que camina a tu lado.',
   },
   {
     image: '/wife/happy.webp',
@@ -214,13 +221,14 @@ export default function App() {
     };
   }, []);
 
-  // Rotación periódica de expresión y frase según el estado actual de bienestar
+  // Rotación periódica en modo espera, pausada fuera de la pestaña Esposa o durante lecciones
   useEffect(() => {
+    if (tab !== 'wife' || activeLesson) return undefined;
     const timer = setInterval(() => {
       setAmbientTick((t) => t + 1);
     }, AMBIENT_ROTATE_MS);
     return () => clearInterval(timer);
-  }, []);
+  }, [tab, activeLesson]);
 
   const companionLabel = 'Esposa';
   const completedLessons = data.completedLessons || [];
@@ -266,12 +274,14 @@ export default function App() {
       cfg,
       NEUTRAL_USER_TOKEN,
       seed,
-      item.reactionLines || []
+      item.reactionLines || [],
+      moodKey
     );
 
     setTempReaction({
       key: moodKey,
       ...cfg,
+      expression: variant.expression,
       image: variant.image,
       line: variant.line,
     });
@@ -544,10 +554,34 @@ export default function App() {
         { icon: Activity, value: `${stats.health}%`, cls: 'bg-[#EDF3EF]/90 text-[#466855] border-[#C6D8CE]' },
       ];
 
-  const portraitSrc = fallbackUsed ? WIFE_FALLBACK_IMAGE : activeMood.image || WIFE_FALLBACK_IMAGE;
+  const portraitSrc = fallbackUsed
+    ? WIFE_FALLBACK_IMAGE
+    : EXPRESSION_IMAGES[activeMood.expression] || activeMood.image || WIFE_FALLBACK_IMAGE;
+
+  const breathDuration =
+    activeMood.key === 'sick' || activeMood.key === 'sleepy' ? '8.5s' : '6.2s';
 
   return (
     <div className="h-dvh overflow-hidden bg-[#EDE6DA] text-[#3E362E] flex items-center justify-center p-0 sm:p-4">
+      <style>{`
+        @keyframes wifeBreathe {
+          0%, 100% { transform: scale(1) translateY(0px); }
+          50% { transform: scale(1.016) translateY(-3px); }
+        }
+        @keyframes wifeCrossfade {
+          from { opacity: 0.25; }
+          to { opacity: 1; }
+        }
+        .wife-ambient {
+          transform-origin: 50% 85%;
+          animation: wifeBreathe var(--breath-dur, 6.2s) ease-in-out infinite, wifeCrossfade 420ms ease-out;
+          will-change: transform, opacity;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .wife-ambient { animation: none; }
+        }
+      `}</style>
+
       <div className="relative w-full max-w-md h-full sm:h-[760px] bg-[#F6F1E7] sm:border sm:border-[#DDD3C3] sm:rounded-[2.5rem] flex flex-col overflow-hidden shadow-xl">
         <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
           {!isWifeTab && (
@@ -592,16 +626,18 @@ export default function App() {
                     className="absolute inset-0 w-full h-full block focus:outline-none active:opacity-95 transition"
                   >
                     <img
+                      key={portraitSrc}
                       src={portraitSrc}
                       alt={companionLabel}
+                      style={{ '--breath-dur': breathDuration }}
                       onError={() => {
-                        if (!fallbackUsed && activeMood.image !== WIFE_FALLBACK_IMAGE) {
+                        if (!fallbackUsed && portraitSrc !== WIFE_FALLBACK_IMAGE) {
                           setFallbackUsed(true);
                         } else {
                           setImgError(true);
                         }
                       }}
-                      className="w-full h-full object-cover object-[50%_18%]"
+                      className="wife-ambient w-full h-full object-cover object-[50%_18%]"
                     />
                   </button>
                 ) : (

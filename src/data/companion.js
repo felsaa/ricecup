@@ -1,5 +1,24 @@
 import { COMPANION_MESSAGES } from './companionMessages';
 
+export const EXPRESSION_IMAGES = {
+  care: '/wife/care.webp',
+  focused_proud: '/wife/focused_proud.webp',
+  gentle_scold: '/wife/gentle_scold.webp',
+  grateful: '/wife/grateful.webp',
+  happy: '/wife/happy.webp',
+  hungry: '/wife/hungry.webp',
+  pensive: '/wife/pensive.webp',
+  relieved: '/wife/relieved.webp',
+  sad: '/wife/sad.webp',
+  shy: '/wife/shy.webp',
+  sick: '/wife/sick.webp',
+  sleepy: '/wife/sleepy.webp',
+  sleepy_warm: '/wife/sleepy_warm.webp',
+  surprised: '/wife/surprised.webp',
+  tender_devoted: '/wife/tender_devoted.webp',
+  worried: '/wife/worried.webp',
+};
+
 export const HOME_ITEMS = [
   {
     id: 'comida',
@@ -9,8 +28,8 @@ export const HOME_ITEMS = [
     effect: { hunger: 32, affection: 6, health: 4 },
     reactionMood: 'happy',
     reactionLines: [
-      '¡Qué rico huele! Gracias por traer algo caliente, {user}.',
-      'Me hacía falta comer algo así… siéntate conmigo un rato.',
+      { text: '¡Qué rico huele! Gracias por traer algo caliente, {user}.', expression: 'grateful' },
+      { text: 'Me hacía falta comer algo así… siéntate conmigo un rato.', expression: 'happy' },
     ],
   },
   {
@@ -22,8 +41,8 @@ export const HOME_ITEMS = [
     effect: { security: 40, affection: 12 },
     reactionMood: 'relieved',
     reactionLines: [
-      'Pagaste el alquiler… por fin puedo respirar sin ese nudo en el pecho.',
-      'Gracias por sostener este techo, {user}. Hoy duermo en paz.',
+      { text: 'Pagaste el alquiler… por fin puedo respirar sin ese nudo en el pecho.', expression: 'relieved' },
+      { text: 'Gracias por sostener este techo, {user}. Hoy duermo en paz.', expression: 'tender_devoted' },
     ],
   },
   {
@@ -34,8 +53,8 @@ export const HOME_ITEMS = [
     effect: { health: 30, affection: 8 },
     reactionMood: 'care',
     reactionLines: [
-      'El té me sentó de maravilla. Cuídate tú también, ¿sí?',
-      'Qué atento eres… siempre pendiente de que no me falte nada.',
+      { text: 'El té me sentó de maravilla. Cuídate tú también, ¿sí?', expression: 'care' },
+      { text: 'Qué atento eres… siempre pendiente de que no me falte nada.', expression: 'shy' },
     ],
   },
   {
@@ -46,8 +65,8 @@ export const HOME_ITEMS = [
     effect: { security: 14, health: 12, affection: 10 },
     reactionMood: 'shy',
     reactionLines: [
-      '¿En serio es para mí? Es suave… me da vergüenza aceptar tanto.',
-      'Con este abrigo ya no se siente el frío de la noche.',
+      { text: '¿En serio es para mí? Es suave… me da vergüenza aceptar tanto.', expression: 'shy' },
+      { text: 'Con este abrigo ya no se siente el frío de la noche.', expression: 'sleepy_warm' },
     ],
   },
   {
@@ -58,8 +77,8 @@ export const HOME_ITEMS = [
     effect: { affection: 24, security: 4 },
     reactionMood: 'love',
     reactionLines: [
-      'No hacía falta gastar en mí, {user}… pero me hiciste el día.',
-      'Lo voy a guardar aquí mismo. Gracias por no olvidar que existo.',
+      { text: 'No hacía falta gastar en mí, {user}… pero me hiciste el día.', expression: 'surprised' },
+      { text: 'Lo voy a guardar aquí mismo. Gracias por no olvidar que existo.', expression: 'grateful' },
     ],
   },
 ];
@@ -68,28 +87,28 @@ export const WIFE_STATES = {
   safe: {
     label: 'Tranquila y segura',
     color: 'text-[#4F6E52]',
-    images: ['/wife/happy.webp', '/wife/smile.webp'],
+    images: ['/wife/happy.webp', '/wife/tender_devoted.webp'],
     lines: [
-      'Verte estudiar con tanta calma me da paz, {user}.',
-      'Mientras estemos juntos, este cuarto se siente como un hogar.',
+      { text: 'Verte estudiar con tanta calma me da paz, {user}.', expression: 'tender_devoted' },
+      { text: 'Mientras estemos juntos, este cuarto se siente como un hogar.', expression: 'happy' },
     ],
   },
   love: {
     label: 'Agradecida',
     color: 'text-[#B36255]',
-    images: ['/wife/love.webp', '/wife/happy.webp'],
+    images: ['/wife/grateful.webp', '/wife/tender_devoted.webp'],
     lines: [
-      'Cada avance tuyo es un respiro para los dos.',
-      'Gracias por no rendirte, {user}.',
+      { text: 'Cada avance tuyo es un respiro para los dos.', expression: 'grateful' },
+      { text: 'Gracias por no rendirte, {user}.', expression: 'tender_devoted' },
     ],
   },
   shy: {
     label: 'Conmovida',
     color: 'text-[#9A6B2F]',
-    images: ['/wife/shy.webp', '/wife/smile.webp'],
+    images: ['/wife/shy.webp', '/wife/pensive.webp'],
     lines: [
-      'A veces me da pena no poder ayudarte más con el código, pero aquí estoy.',
-      'Sonríes distinto cuando resuelves algo difícil.',
+      { text: 'A veces me da pena no poder ayudarte más con el código, pero aquí estoy.', expression: 'shy' },
+      { text: 'Sonríes distinto cuando resuelves algo difícil.', expression: 'focused_proud' },
     ],
   },
   relieved: {
@@ -97,17 +116,17 @@ export const WIFE_STATES = {
     color: 'text-[#466855]',
     images: ['/wife/relieved.webp', '/wife/happy.webp'],
     lines: [
-      'Qué alivio sentir que el piso está firme otra vez.',
-      'Podemos descansar un momento antes de la siguiente lección.',
+      { text: 'Qué alivio sentir que el piso está firme otra vez.', expression: 'relieved' },
+      { text: 'Podemos descansar un momento antes de la siguiente lección.', expression: 'sleepy_warm' },
     ],
   },
   care: {
     label: 'Cuidándote',
     color: 'text-[#6F8F72]',
-    images: ['/wife/care.webp', '/wife/smile.webp'],
+    images: ['/wife/care.webp', '/wife/gentle_scold.webp'],
     lines: [
-      'Te preparé té mientras revisabas tus apuntes. “Con verte concentrado y saber que estamos bien me basta.”',
-      'No te olvides de parpadear y tomar agua, {user}.',
+      { text: 'Te preparé té mientras revisabas tus apuntes. Con verte concentrado y saber que estamos bien me basta.', expression: 'care' },
+      { text: 'No te olvides de parpadear y tomar agua, {user}.', expression: 'gentle_scold' },
     ],
   },
   hungry: {
@@ -115,35 +134,35 @@ export const WIFE_STATES = {
     color: 'text-[#9A6B2F]',
     images: ['/wife/hungry.webp', '/wife/worried.webp'],
     lines: [
-      'La despensa está flaca… ¿nos alcanza para algo caliente hoy?',
-      'Si consigues un poco de comida, compartimos.',
+      { text: 'La despensa está flaca… ¿nos alcanza para algo caliente hoy?', expression: 'hungry' },
+      { text: 'Si consigues un poco de comida, compartimos.', expression: 'care' },
     ],
   },
   worried: {
     label: 'Preocupada',
     color: 'text-[#9A6B2F]',
-    images: ['/wife/worried.webp', '/wife/sad.webp'],
+    images: ['/wife/worried.webp', '/wife/pensive.webp'],
     lines: [
-      'El alquiler se acerca y me pesa el silencio de la pieza.',
-      'Confío en tu cabeza, {user}, solo no te cargues todo tú solo.',
+      { text: 'El alquiler se acerca y me pesa el silencio de la habitación.', expression: 'worried' },
+      { text: 'Confío en tu cabeza, {user}, solo no te cargues todo tú solo.', expression: 'tender_devoted' },
     ],
   },
   sick: {
     label: 'Agotada / Débil',
     color: 'text-[#8F4343]',
-    images: ['/wife/sick.webp', '/wife/sad.webp'],
+    images: ['/wife/sick.webp', '/wife/sleepy.webp'],
     lines: [
-      'Me duele un poco el cuerpo… un poco de abrigo o medicina ayudaría.',
-      'Perdón por bajar el ritmo hoy.',
+      { text: 'Me duele un poco el cuerpo… un poco de abrigo o medicina ayudaría.', expression: 'sick' },
+      { text: 'Perdón por bajar el ritmo hoy.', expression: 'sleepy' },
     ],
   },
   sad: {
     label: 'Triste',
     color: 'text-[#8F4343]',
-    images: ['/wife/sad.webp', '/wife/worried.webp'],
+    images: ['/wife/sad.webp', '/wife/pensive.webp'],
     lines: [
-      'No te castigues si hoy costó más de la cuenta.',
-      'Mañana podemos intentarlo de nuevo, {user}.',
+      { text: 'No te castigues si hoy costó más de la cuenta.', expression: 'sad' },
+      { text: 'Mañana podemos intentarlo de nuevo, {user}.', expression: 'tender_devoted' },
     ],
   },
 };
@@ -188,6 +207,16 @@ const MOOD_EXTRA_LINES = {
   ],
 };
 
+function normalizeEntry(entry, fallbackExpression) {
+  if (typeof entry === 'string') {
+    return { text: entry, expression: fallbackExpression };
+  }
+  return {
+    text: entry?.text || 'Estoy contigo, {user}.',
+    expression: entry?.expression || fallbackExpression,
+  };
+}
+
 function formatLine(line, userName) {
   const safeName = (userName || '').trim() || 'cariño';
   return line.replace(/\{user\}/g, safeName);
@@ -197,15 +226,26 @@ export function getLinesForMood(moodKey, baseLines = []) {
   return [...baseLines, ...(MOOD_EXTRA_LINES[moodKey] || [])];
 }
 
-export function pickVariant(stateCfg, userName, seed = 0, extraLines = []) {
-  const images = stateCfg.images || ['/wife/happy.webp'];
-  const lines = [...(stateCfg.lines || []), ...extraLines];
+export function pickVariant(stateCfg, userName, seed = 0, extraLines = [], fallbackExpression = 'happy') {
+  const images = stateCfg?.images || ['/wife/happy.webp'];
+  const combined = [...(stateCfg?.lines || []), ...(extraLines || [])];
   const safeSeed = Math.abs(Number(seed) || 0);
-  const image = images[safeSeed % images.length];
-  const rawLine = lines.length > 0 ? lines[safeSeed % lines.length] : 'Estoy contigo, {user}.';
+  const defaultExpr = images[safeSeed % images.length]
+    ?.split('/')
+    .pop()
+    ?.replace('.webp', '') || fallbackExpression;
+
+  const chosen =
+    combined.length > 0
+      ? normalizeEntry(combined[safeSeed % combined.length], defaultExpr)
+      : { text: 'Estoy contigo, {user}.', expression: fallbackExpression };
+
+  const image = EXPRESSION_IMAGES[chosen.expression] || images[0] || '/wife/happy.webp';
+
   return {
     image,
-    line: formatLine(rawLine, userName),
+    expression: chosen.expression,
+    line: formatLine(chosen.text, userName),
   };
 }
 
@@ -279,11 +319,12 @@ export function getWifeMood(home, userName, completedCount = 0, seed = 0) {
 
   const cfg = WIFE_STATES[key] || WIFE_STATES.safe;
   const extraLines = MOOD_EXTRA_LINES[key] || [];
-  const variant = pickVariant(cfg, userName, seed + completedCount, extraLines);
+  const variant = pickVariant(cfg, userName, seed + completedCount, extraLines, key);
 
   return {
     key,
     ...cfg,
+    expression: variant.expression,
     image: variant.image,
     line: variant.line,
   };
