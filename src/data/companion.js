@@ -1,68 +1,63 @@
 export const HOME_ITEMS = [
   {
     id: 'comida',
-    name: 'Comida casera',
+    name: 'Comida caliente',
     cost: 15,
-    desc: 'Quita el hambre y da un poco de calma.',
-    effect: { hunger: 35, security: 5, affection: 5 },
-    reactionMood: 'shy',
+    desc: 'Cena casera y té para recuperar fuerzas.',
+    effect: { hunger: 25, affection: 6, health: 4, security: 0 },
+    reactionMood: 'hungry',
     reactionLines: [
-      '"¿Todo esto lo conseguiste para mí, {user}?" Se sienta contigo en la mesa y te sirve la mitad.',
-      'Sonríe con las mejillas tibias mientras come. "Contigo hasta el pan simple sabe a hogar."',
-      '"Gracias por acordarte de comer bien conmigo. Así tenemos fuerzas para todo lo que venga."',
+      'Huele tan bien… gracias por no olvidar la cena, {user}.',
+      'Me sentía sin energía; esto nos devuelve el ánimo.',
     ],
   },
   {
     id: 'alquiler',
-    name: 'Alquiler y cuentas',
+    name: 'Pago de alquiler',
     cost: 45,
-    desc: 'Reinicia el plazo del alquiler (7 días) y sube fuerte la Seguridad.',
-    effect: { security: 35, affection: 10 },
+    desc: 'Cubre el techo por 7 días y elimina la presión del desalojo.',
     resetsRent: true,
-    reactionMood: 'surprised',
+    effect: { security: 35, affection: 10, hunger: 0, health: 0 },
+    reactionMood: 'safe',
     reactionLines: [
-      '"¿Ya pudiste pagar el alquiler completo, {user}?" Respira profundo y te abraza con fuerza.',
-      'Deja el comprobante sobre la mesa con alivio. "Por fin podremos dormir tranquilos esta semana."',
-      'Te mira con orgullo sincero. "Cada vez que creía que no iba a alcanzar, tú encontrabas la forma."',
+      'Por fin podemos dormir sin contar los días del calendario.',
+      'Gracias por sostener este lugar, {user}.',
     ],
   },
   {
     id: 'medicina',
-    name: 'Medicina básica',
-    cost: 30,
-    desc: 'Cura el malestar y recupera su Salud.',
-    effect: { health: 45, security: 10, affection: 8 },
-    reactionMood: 'safe',
+    name: 'Botiquín y reposo',
+    cost: 20,
+    desc: 'Alivia el cansancio acumulado y estabiliza la salud.',
+    effect: { health: 25, affection: 8, hunger: 0, security: 0 },
+    reactionMood: 'sick',
     reactionLines: [
-      'Toma la medicina y apoya la cabeza en tu hombro. "Gracias por cuidarme siempre, {user}."',
-      '"Perdón por preocuparte… ya me siento mucho mejor con verte aquí."',
-      '"Cuando estás cerca hasta el malestar pesa menos. Gracias por no dejarme sola."',
+      'Ya no me duele tanto la cabeza… quédate un rato cerca.',
+      'Con tu cuidado me recupero rápido, {user}.',
     ],
   },
   {
     id: 'ropa',
-    name: 'Ropa de abrigo',
-    cost: 40,
-    desc: 'Para el frío de la pieza. Sube Salud y Seguridad.',
-    effect: { health: 15, security: 20, affection: 15 },
+    name: 'Abrigo de algodón',
+    cost: 25,
+    desc: 'Tela firme y cálida para las noches frías.',
+    effect: { health: 10, affection: 12, hunger: 0, security: 5 },
     reactionMood: 'shy',
     reactionLines: [
-      'Se envuelve en el abrigo nuevo y se sonroja. "Está súper calentito… gracias, {user}."',
-      'Te mira con ternura. "Primero me abrigas a mí antes que a ti, siempre eres así."',
-      '"Ven, compartamos el abrigo un rato. No quiero que pases frío estudiando."',
+      'Es suave y no pica nada… ¿en serio lo elegiste tú?',
+      'Se siente como un abrazo cuando baja la temperatura.',
     ],
   },
   {
     id: 'regalo',
-    name: 'Detalle pequeño',
-    cost: 25,
-    desc: 'Una flor, un té rico o algo que le guste.',
-    effect: { affection: 28, security: 5 },
-    reactionMood: 'shy',
+    name: 'Detalle de escritorio',
+    cost: 18,
+    desc: 'Un pequeño gesto para acompañar tus sesiones de estudio.',
+    effect: { affection: 20, security: 3, hunger: 0, health: 2 },
+    reactionMood: 'surprised',
     reactionLines: [
-      '"No tenías que gastar en esto, {user}…" Lo guarda con muchísimo cuidado, sin dejar de sonreír.',
-      'Se le iluminan los ojos al verlo. "Me haces sentir la mujer más afortunada del mundo."',
-      '"Con un gesto así me basta para recordar que todo nuestro esfuerzo vale la pena."',
+      '¿Para mí? No hacía falta, {user}, pero me alegra muchísimo.',
+      'Lo voy a dejar junto a tus cuadernos.',
     ],
   },
 ];
@@ -71,174 +66,210 @@ export const WIFE_STATES = {
   safe: {
     label: 'Tranquila y segura',
     color: 'text-[#4F6E52]',
-    border: 'border-[#CFE0CF]',
     bg: 'bg-[#EEF4EE]',
-    images: ['/wife/happy.webp', '/wife/shy.webp'],
+    border: 'border-[#CFE0CF]',
+    images: ['/wife/happy.webp', '/wife/safe.webp'],
     lines: [
-      'Te preparó té mientras revisabas tus apuntes. "No necesitamos lujos, {user}. Con verte aquí y saber que estamos bien me basta."',
-      'Ordenó tus cables sobre la mesa con cuidado. Te mira con una sonrisa tranquila, confiada en el futuro contigo.',
-      'Se queda un momento viendo cómo trabajas con las máquinas. "Qué suerte tengo de caminar a tu lado."',
-      '"No importa cuánto falte para la meta, {user}. Mientras estemos juntos en esta mesa, ya ganamos."',
-      'Te acerca una taza caliente sin hacer ruido. "Descansa un segundo. Lo estás haciendo increíble."',
-      '"Me encanta la paz que siento cuando llegas a casa, aunque vengas cansado."',
+      'Te preparó té mientras revisabas tus apuntes. “Con verte concentrado y saber que estamos bien me basta.”',
+      '“No hace falta apresurarse; cada bloque de estudio nos acerca a un mes más tranquilo.”',
     ],
   },
   shy: {
-    label: 'Agradecida y tierna',
-    color: 'text-[#B36255]',
-    border: 'border-[#EED2CD]',
-    bg: 'bg-[#FBF0EE]',
+    label: 'Cercana',
+    color: 'text-[#9A6B2F]',
+    bg: 'bg-[#FAF4E8]',
+    border: 'border-[#E9DCC3]',
     images: ['/wife/shy.webp', '/wife/happy.webp'],
     lines: [
-      '"No tenías que esforzarte tanto por mí, {user}…" Se sonroja un poco y no deja de mirar cómo te preocupas por cada detalle.',
-      'Te tomó la mano un segundo más de lo normal. Se siente verdaderamente a salvo contigo.',
-      '"A veces pienso que no merezco tanto cuidado… pero prometo cuidarte igual de bien, {user}."',
-      'Sonríe bajando un poco la mirada. "Cada detalle tuyo me recuerda que no estoy sola."',
-      '"Gracias por no rendirte conmigo ni con nosotros. Eres mi lugar seguro."',
-      '"Cuando el mundo se pone difícil allá afuera, tu abrazo siempre lo arregla todo."',
+      '“¿Puedo sentarme un momento a tu lado, {user}? Me gusta escuchar el teclado.”',
+      '“A veces me da vergüenza decirlo, pero me da orgullo cómo peleas cada día.”',
     ],
   },
   surprised: {
-    label: 'Sorprendida y orgullosa',
-    color: 'text-[#8C6D3F]',
-    border: 'border-[#E9DCC3]',
-    bg: 'bg-[#FAF4E8]',
+    label: 'Conmovida',
+    color: 'text-[#6F8F72]',
+    bg: 'bg-[#EEF4EE]',
+    border: 'border-[#CFE0CF]',
     images: ['/wife/surprised.webp', '/wife/happy.webp'],
     lines: [
-      '"¿Todo esto lo conseguiste tú solo estudiando, {user}?" Te mira con los ojos abiertos, genuinamente impresionada.',
-      'No esperaba verte llegar con tanto avance hoy. "Sabía que eras brillante con las máquinas."',
-      '"Mírate todo lo que has logrado desde que empezamos en esta pieza. Estoy muy orgullosa de ti."',
+      '“¿Ya cerraste otro tema? No pensé que avanzarías tan rápido.”',
+      '“Qué alivio ver que el esfuerzo de hoy ya tiene forma.”',
     ],
   },
   sleepy: {
-    label: 'Con sueño, pero cerca',
-    color: 'text-[#6A6575]',
-    border: 'border-[#DCD9E3]',
-    bg: 'bg-[#F3F1F6]',
-    images: ['/wife/sleepy.webp', '/wife/worried.webp'],
+    label: 'Con sueño',
+    color: 'text-[#6B6054]',
+    bg: 'bg-[#F3EFE6]',
+    border: 'border-[#DDD3C3]',
+    images: ['/wife/sleepy.webp', '/wife/safe.webp'],
     lines: [
-      'Se frota los ojos frente al escritorio. "Ya es tarde, {user}… ¿hacemos solo una lección más y nos dormimos?"',
-      'Se quedó medio dormida esperando a que terminaras de repasar. Te sonríe débilmente para que no te sientas culpable.',
-      '"No te quedes despierto solo si te sientes agotado. Mañana también cuenta, ¿sí?"',
+      'Bosteza suavemente. “No te desveles de más, {user}; la máquina seguirá ahí mañana.”',
+      '“Apaga una luz cuando termines tu repaso.”',
     ],
   },
   hungry: {
-    label: 'Con hambre, pero contigo',
+    label: 'Con hambre',
     color: 'text-[#9A6B2F]',
-    border: 'border-[#EAD8BE]',
     bg: 'bg-[#FAF2E6]',
-    images: ['/wife/worried.webp', '/wife/sleepy.webp'],
+    border: 'border-[#EAD8BE]',
+    images: ['/wife/hungry.webp', '/wife/worried.webp'],
     lines: [
-      'No te quiere preocupar, pero se nota que no ha comido bien. "Estudia tranquilo, {user}, yo aguanto un poco más."',
-      'Revisó la despensa casi vacía en silencio y volvió a sonreír cuando la miraste.',
-      '"No te castigues si hoy alcanzó para poco. Ya vendrán días mejores; mientras tanto nos tenemos el uno al otro."',
+      '“La despensa está bastante vacía… ¿podemos resolver la comida en la próxima lección?”',
+      '“Con un plato caliente nos alcanza para seguir.”',
     ],
   },
   insecure: {
-    label: 'Preocupada, pero firme',
-    color: 'text-[#9A6B2F]',
-    border: 'border-[#EAD8BE]',
-    bg: 'bg-[#FAF2E6]',
-    images: ['/wife/worried.webp'],
+    label: 'Inquieta',
+    color: 'text-[#A84E4E]',
+    bg: 'bg-[#F9EDED]',
+    border: 'border-[#EACCCC]',
+    images: ['/wife/worried.webp', '/wife/insecure.webp'],
     lines: [
-      'Se quedó mirando la cuenta de la luz y el alquiler. "Confío en ti, {user}, solo me da miedo que nos falte lo básico."',
-      'Te toma de la mano con firmeza. "Aunque hoy falte dinero o las cosas salgan mal, {user}, no te voy a soltar."',
-      '"Un mal día no significa que hayas fallado. Respira hondo; mañana volvemos a intentarlo juntos."',
-      '"No tienes que cargar todo el peso tú solo. Si hace falta, cenamos algo sencillo y seguimos adelante."',
-      '"Sé que te esfuerzas el doble cuando te preocupas. No te castigues: siempre estaré de tu lado."',
+      '“El alquiler se acerca y la reserva está justa… sé que vas a resolverlo, {user}.”',
+      '“Si necesitas parar cinco minutos para pensar con claridad, hazlo.”',
     ],
   },
   sick: {
-    label: 'Enferma / necesita apoyo',
-    color: 'text-[#A84E4E]',
-    border: 'border-[#EACCCC]',
+    label: 'Agotada',
+    color: 'text-[#8F4343]',
     bg: 'bg-[#F9EDED]',
+    border: 'border-[#EACCCC]',
     images: ['/wife/sick.webp', '/wife/worried.webp'],
     lines: [
-      'Tiene fiebre y está abrigada en la cama. "Perdón por darte otro gasto, {user}… solo quédate un rato cerca."',
-      'Se ve agotada y pálida. "No te desesperes, {user}. Vamos paso a paso, una lección a la vez."',
-      '"Pase lo que pase hoy, no te rindas contigo mismo. Yo sigo creyendo en ti."',
-      '"Esta tormenta también va a pasar. Solo quédate un momento conmigo y volvamos a empezar."',
+      '“Tengo algo de frío… un poco de reposo o botiquín nos vendría bien.”',
+      '“No te preocupes por mí, solo cuida tu propio ritmo.”',
     ],
   },
 };
 
-export function pickVariant(cfg, userName = 'amor', completedCount = 0, variantSeed = 0) {
-  const imgPool = Array.isArray(cfg.images) && cfg.images.length > 0 ? cfg.images : [cfg.image];
-  const linePool = Array.isArray(cfg.lines) ? cfg.lines : [];
+function clamp(v) {
+  return Math.max(0, Math.min(100, Math.round(v)));
+}
 
-  const imgIdx = Math.abs(variantSeed) % imgPool.length;
-  const lineIdx = Math.abs(variantSeed) % linePool.length;
+function diffDays(prevDateStr, todayStr) {
+  if (!prevDateStr || prevDateStr === todayStr) return 0;
+  const a = Date.parse(`${prevDateStr}T00:00:00Z`);
+  const b = Date.parse(`${todayStr}T00:00:00Z`);
+  if (Number.isNaN(a) || Number.isNaN(b)) return 0;
+  return Math.max(0, Math.floor((b - a) / 86400000));
+}
+
+export function applyDailyDecay(homeState, todayStr) {
+  const base = {
+    funds: 30,
+    rentDueDays: 7,
+    lastDecayDate: todayStr,
+    stats: {
+      security: 60,
+      affection: 75,
+      hunger: 70,
+      health: 90,
+    },
+    inventory: {
+      comida: 1,
+      alquiler: 0,
+      medicina: 0,
+      ropa: 0,
+      regalo: 0,
+    },
+    lastEvent: 'Hoy empezamos juntos. Todo lo que aprendas con las máquinas nos ayudará a salir adelante.',
+    ...(homeState || {}),
+    stats: {
+      security: 60,
+      affection: 75,
+      hunger: 70,
+      health: 90,
+      ...(homeState?.stats || {}),
+    },
+    inventory: {
+      comida: 1,
+      alquiler: 0,
+      medicina: 0,
+      ropa: 0,
+      regalo: 0,
+      ...(homeState?.inventory || {}),
+    },
+  };
+
+  const days = diffDays(base.lastDecayDate, todayStr);
+  if (days <= 0) return { ...base, lastDecayDate: todayStr };
+
+  let rentDueDays = typeof base.rentDueDays === 'number' ? base.rentDueDays : 7;
+  let security = base.stats.security;
+  let hunger = base.stats.hunger;
+  let affection = base.stats.affection;
+  let health = base.stats.health;
+  let lastEvent = base.lastEvent;
+
+  for (let i = 0; i < days; i += 1) {
+    hunger = clamp(hunger - 12);
+    affection = clamp(affection - 4);
+    if (rentDueDays > 0) {
+      rentDueDays -= 1;
+      security = clamp(security - 3);
+    } else {
+      security = clamp(security - 12);
+      health = clamp(health - 6);
+      lastEvent = 'El alquiler está vencido; la tensión se nota en la casa.';
+    }
+    if (hunger < 25) {
+      health = clamp(health - 7);
+    }
+  }
 
   return {
-    image: imgPool[imgIdx],
-    line: (linePool[lineIdx] || '')
-      .replaceAll('{user}', userName || 'amor')
-      .replaceAll('{count}', String(completedCount)),
+    ...base,
+    rentDueDays,
+    lastDecayDate: todayStr,
+    stats: { security, affection, hunger, health },
+    lastEvent,
   };
 }
 
-export function getWifeMood(home, userName = 'amor', completedCount = 0, tapCount = 0) {
-  const { health, hunger, security, affection } = home.stats;
-  const hour = new Date().getHours();
-  const rentDue = typeof home.rentDueDays === 'number' ? home.rentDueDays : 7;
+export function pickVariant(stateConfig, userName = 'cariño', completedCount = 0, seed = 0) {
+  const safeName = (userName || '').trim() || 'cariño';
+  const images =
+    Array.isArray(stateConfig?.images) && stateConfig.images.length > 0
+      ? stateConfig.images
+      : [stateConfig?.image || '/wife/safe.webp'];
+  const lines =
+    Array.isArray(stateConfig?.lines) && stateConfig.lines.length > 0
+      ? stateConfig.lines
+      : ['Estoy aquí contigo.'];
+
+  const image = images[(completedCount + seed) % images.length];
+  const rawLine = lines[(completedCount * 3 + seed) % lines.length];
+  const line = rawLine.replaceAll('{user}', safeName);
+
+  return { image, line };
+}
+
+export function getWifeMood(homeState, userName = 'cariño', completedCount = 0, tapCount = 0) {
+  const stats = homeState?.stats || { security: 60, affection: 75, hunger: 70, health: 90 };
+  const rentDueDays = typeof homeState?.rentDueDays === 'number' ? homeState.rentDueDays : 7;
 
   let key = 'safe';
-  if (health < 45) key = 'sick';
-  else if (hunger < 40) key = 'hungry';
-  else if (security < 45 || rentDue <= 1) key = 'insecure';
-  else if (hour >= 23 || hour < 6) key = 'sleepy';
-  else if (home.funds >= 80 && security >= 80) key = 'surprised';
-  else if (affection >= 90 && security >= 75) key = 'shy';
-
-  const cfg = WIFE_STATES[key];
-  let pool = [...cfg.lines];
-
-  if (key === 'safe' && affection >= 85) {
-    pool.push('Te abraza por la espalda un segundo. "Cada día contigo se siente más como un hogar de verdad, {user}."');
-  }
-  if (key === 'safe' && completedCount >= 3) {
-    pool.push('"Ya llevas {count} lecciones dominadas, {user}. Me encanta ver cómo construyes nuestro futuro con tus manos."');
-  }
-  if (key === 'insecure' && rentDue <= 1) {
-    pool.push('"El alquiler vence muy pronto, {user}… sé que estás haciendo todo lo que puedes, no te rindas."');
+  if (stats.health < 45) {
+    key = 'sick';
+  } else if (stats.hunger < 35) {
+    key = 'hungry';
+  } else if (rentDueDays <= 1 || stats.security < 35) {
+    key = 'insecure';
+  } else if (tapCount > 0 && tapCount % 5 === 0) {
+    key = 'sleepy';
+  } else if (completedCount > 0 && completedCount % 4 === 0 && tapCount % 2 === 1) {
+    key = 'surprised';
+  } else if (stats.affection >= 80 && tapCount % 3 === 1) {
+    key = 'shy';
   }
 
-  const seed = new Date().getDate() + Math.floor(home.funds || 0) + completedCount + tapCount;
-  const variant = pickVariant({ ...cfg, lines: pool }, userName, completedCount, seed);
+  const cfg = WIFE_STATES[key] || WIFE_STATES.safe;
+  const variant = pickVariant(cfg, userName, completedCount, tapCount);
 
   return {
     key,
     ...cfg,
     image: variant.image,
     line: variant.line,
-  };
-}
-
-export function applyDailyDecay(home, todayStr) {
-  const baseRent = typeof home.rentDueDays === 'number' ? home.rentDueDays : 7;
-  if (!home.lastDecayDate || home.lastDecayDate === todayStr) {
-    return { ...home, rentDueDays: baseRent };
-  }
-
-  const last = new Date(`${home.lastDecayDate}T00:00:00`).getTime();
-  const now = new Date(`${todayStr}T00:00:00`).getTime();
-  const days = Math.min(7, Math.max(0, Math.floor((now - last) / (1000 * 60 * 60 * 24))));
-  if (days <= 0) return { ...home, rentDueDays: baseRent };
-
-  const rentDueDays = Math.max(0, baseRent - days);
-  const rentMissedPenalty = rentDueDays === 0 ? 15 : 0;
-
-  const hunger = Math.max(0, home.stats.hunger - days * 18);
-  const security = Math.max(0, home.stats.security - days * 12 - rentMissedPenalty);
-  const healthPenalty = (hunger < 25 ? days * 12 : 0) + (security < 25 ? days * 8 : 0);
-  const health = Math.max(10, home.stats.health - healthPenalty);
-  const affection = Math.max(10, home.stats.affection - (security < 30 ? days * 4 : 0));
-
-  return {
-    ...home,
-    rentDueDays,
-    lastDecayDate: todayStr,
-    stats: { hunger, security, health, affection },
   };
 }

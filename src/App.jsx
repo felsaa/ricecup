@@ -107,6 +107,8 @@ function loadState() {
       return {
         ...createInitialState(),
         ...parsed,
+        userName: '',
+        wifeName: '',
         mentor: { ...createInitialMentorState(), ...(parsed.mentor || {}) },
         home: applyDailyDecay(parsed.home, getTodayStr()),
       };
@@ -195,7 +197,7 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...data, userName: '', wifeName: '' }));
     } catch {
       // ignore storage errors
     }
@@ -207,7 +209,7 @@ export default function App() {
     };
   }, []);
 
-  const companionLabel = data.wifeName?.trim() || 'Esposa';
+  const companionLabel = 'Esposa';
   const completedLessons = data.completedLessons || [];
   const mentorState = data.mentor || createInitialMentorState();
   const mentorFeedback = getMentorFeedback(mentorState, completedLessons.length);
@@ -400,7 +402,8 @@ export default function App() {
   };
 
   const handleExportJson = () => {
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const payload = { ...data, userName: '', wifeName: '' };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -420,6 +423,8 @@ export default function App() {
           setData({
             ...createInitialState(),
             ...parsed,
+            userName: '',
+            wifeName: '',
             mentor: { ...createInitialMentorState(), ...(parsed.mentor || {}) },
           });
           setImportMsg('Respaldo cargado.');
@@ -434,7 +439,6 @@ export default function App() {
     reader.readAsText(file);
   };
 
-  // --- PRÓLOGO NARRATIVO ---
   if (!data.onboarded) {
     const scene = INTRO_SCENES[introIdx] || INTRO_SCENES[0];
     const isLastScene = introIdx >= INTRO_SCENES.length - 1;
@@ -489,7 +493,7 @@ export default function App() {
               </button>
             ) : (
               <button
-                onClick={() => setData((p) => ({ ...p, onboarded: true }))}
+                onClick={() => setData((p) => ({ ...p, onboarded: true, userName: '', wifeName: '' }))}
                 className="flex-1 py-3 rounded-2xl bg-[#C97D6E] text-[#FFFCF7] font-bold text-sm flex items-center justify-center gap-2 shadow-sm"
               >
                 Entrar a nuestro hogar <Heart size={16} />
@@ -501,7 +505,6 @@ export default function App() {
     );
   }
 
-  // --- MAIN APP CÁLIDA ---
   const currentStimulus = DAILY_STIMULI[stimulusIdx];
   const accuracy =
     totalInitialExercises > 0
@@ -511,13 +514,12 @@ export default function App() {
   return (
     <div className="h-dvh overflow-hidden bg-[#EDE6DA] text-[#3E362E] flex items-center justify-center p-0 sm:p-4">
       <div className="w-full max-w-md h-full sm:h-[760px] bg-[#F6F1E7] sm:border sm:border-[#DDD3C3] sm:rounded-[2.5rem] flex flex-col overflow-hidden shadow-xl">
-        {/* ÁREA DE CONTENIDO + MODAL (nunca cubre la barra inferior) */}
         <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
           {tab !== 'home' && (
             <header className="px-3.5 pt-3 pb-2.5 flex items-center justify-between border-b border-[#E6DDD0] bg-[#FFFCF7] shrink-0 gap-2">
               <button onClick={() => setTab('home')} className="text-left min-w-0">
                 <div className="font-bold text-sm leading-none truncate text-[#3E362E]">
-                  Hogar
+                  {companionLabel}
                 </div>
                 <div className={`text-[10px] font-semibold mt-1 ${activeMood.color}`}>
                   {activeMood.label}
@@ -539,7 +541,7 @@ export default function App() {
           )}
 
           <main
-            className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-20 sm:pb-4 ${
+            className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-24 sm:pb-6 ${
               tab === 'home' ? 'px-0 pt-0' : 'px-4 py-3.5 space-y-5'
             }`}
           >
@@ -890,7 +892,7 @@ export default function App() {
                     </span>
                   </div>
 
-                  <div className="p-3.5 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] grid grid-cols-2 gap-3 shadow-sm">
+                  <div className="p-3 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] grid grid-cols-2 gap-2.5 shadow-sm">
                     {[
                       { label: 'Seguridad', val: data.home.stats.security, icon: Shield, color: 'bg-[#6F8F72]' },
                       { label: 'Afecto', val: data.home.stats.affection, icon: Heart, color: 'bg-[#C97D6E]' },
@@ -1274,7 +1276,6 @@ export default function App() {
           )}
         </div>
 
-        {/* BARRA INFERIOR FIJA (fuera del contenedor de scroll y con safe-area) */}
         <nav
           className="fixed bottom-0 inset-x-0 sm:static bg-[#FFFCF7] border-t border-[#E6DDD0] px-2 pt-1.5 grid grid-cols-4 gap-1 shrink-0 z-40"
           style={{ paddingBottom: 'max(0.375rem, env(safe-area-inset-bottom))' }}
