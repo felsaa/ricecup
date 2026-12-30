@@ -454,7 +454,7 @@ export default function App() {
             </span>
           </div>
 
-          <div className="flex-1 overflow-y-auto px-4 py-4 flex flex-col justify-between gap-4">
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 py-4 flex flex-col justify-between gap-4">
             <div className="space-y-4">
               <div className="w-full h-80 rounded-3xl overflow-hidden bg-[#E5DDD1] border border-[#DDD3C3] shadow-sm">
                 <img
@@ -510,398 +510,253 @@ export default function App() {
 
   return (
     <div className="h-dvh overflow-hidden bg-[#EDE6DA] text-[#3E362E] flex items-center justify-center p-0 sm:p-4">
-      <div className="w-full max-w-md h-full sm:h-[760px] bg-[#F6F1E7] sm:border sm:border-[#DDD3C3] sm:rounded-[2.5rem] flex flex-col overflow-hidden shadow-xl relative">
-        {tab !== 'home' && (
-          <header className="px-3.5 pt-3 pb-2.5 flex items-center justify-between border-b border-[#E6DDD0] bg-[#FFFCF7] shrink-0 gap-2">
-            <button onClick={() => setTab('home')} className="text-left min-w-0">
-              <div className="font-bold text-sm leading-none truncate text-[#3E362E]">
-                Hogar
+      <div className="w-full max-w-md h-full sm:h-[760px] bg-[#F6F1E7] sm:border sm:border-[#DDD3C3] sm:rounded-[2.5rem] flex flex-col overflow-hidden shadow-xl">
+        {/* ÁREA DE CONTENIDO + MODAL (nunca cubre la barra inferior) */}
+        <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
+          {tab !== 'home' && (
+            <header className="px-3.5 pt-3 pb-2.5 flex items-center justify-between border-b border-[#E6DDD0] bg-[#FFFCF7] shrink-0 gap-2">
+              <button onClick={() => setTab('home')} className="text-left min-w-0">
+                <div className="font-bold text-sm leading-none truncate text-[#3E362E]">
+                  Hogar
+                </div>
+                <div className={`text-[10px] font-semibold mt-1 ${activeMood.color}`}>
+                  {activeMood.label}
+                </div>
+              </button>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FAF2E6] border border-[#EAD8BE] text-[#9A6B2F] text-xs font-bold">
+                  <Wallet size={11} /> ${data.home.funds}
+                </div>
+                <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EEF4EE] border border-[#CFE0CF] text-[#4F6E52] text-xs font-bold">
+                  <Shield size={11} /> {data.home.stats.security}%
+                </div>
+                <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FBF0EE] border border-[#EED2CD] text-[#B36255] text-xs font-bold">
+                  <Heart size={11} /> {data.home.stats.affection}%
+                </div>
               </div>
-              <div className={`text-[10px] font-semibold mt-1 ${activeMood.color}`}>
-                {activeMood.label}
-              </div>
-            </button>
-
-            <div className="flex items-center gap-1.5 shrink-0">
-              <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FAF2E6] border border-[#EAD8BE] text-[#9A6B2F] text-xs font-bold">
-                <Wallet size={11} /> ${data.home.funds}
-              </div>
-              <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EEF4EE] border border-[#CFE0CF] text-[#4F6E52] text-xs font-bold">
-                <Shield size={11} /> {data.home.stats.security}%
-              </div>
-              <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FBF0EE] border border-[#EED2CD] text-[#B36255] text-xs font-bold">
-                <Heart size={11} /> {data.home.stats.affection}%
-              </div>
-            </div>
-          </header>
-        )}
-
-        <main
-          className={`flex-1 overflow-y-auto ${
-            tab === 'home' ? 'px-0 pt-0 pb-4' : 'px-4 py-3.5 space-y-5'
-          }`}
-        >
-          {tab === 'route' && (
-            <>
-              <div className="flex items-center justify-between px-1">
-                <span className="text-xs text-[#7A6F63]">
-                  {completedLessons.length} de {totalLessons} lecciones ({overallProgress}%)
-                </span>
-                <span className="text-[11px] text-[#9A6B2F] flex items-center gap-1 font-bold">
-                  <Flame size={12} /> Racha {data.streak}
-                </span>
-              </div>
-
-              {UNITS.map((unit) => {
-                const unitDoneCount = unit.lessons.filter((l) =>
-                  completedLessons.includes(l.id)
-                ).length;
-                const unitPercent = Math.round((unitDoneCount / unit.lessons.length) * 100);
-
-                return (
-                  <section key={unit.id} className="space-y-4">
-                    <div className="p-3.5 rounded-2xl bg-[#6F8F72] shadow-sm flex items-center justify-between gap-3">
-                      <div className="flex-1 min-w-0">
-                        <div className="text-[10px] font-black tracking-widest uppercase text-[#EBF2EC]">
-                          {unit.number} · {unitPercent}%
-                        </div>
-                        <h2 className="text-base font-extrabold text-[#FFFCF7] leading-tight mt-0.5">
-                          {unit.title}
-                        </h2>
-                        <div className="text-[11px] text-[#EBF2EC] mt-0.5 truncate">
-                          {unit.subtitle}
-                        </div>
-                      </div>
-                      <div className="w-10 h-10 rounded-2xl bg-[#FFFCF7]/20 flex items-center justify-center text-xl shrink-0">
-                        {MENTOR.emoji}
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col items-center space-y-5 py-1">
-                      {unit.lessons.map((lesson) => {
-                        const isDone = completedLessons.includes(lesson.id);
-                        const unlocked = isLessonUnlocked(lesson.id);
-                        const isActive = unlocked && !isDone;
-                        const isChest = lesson.type === 'chest';
-
-                        const offsetClass =
-                          lesson.offset === 'left'
-                            ? '-translate-x-10'
-                            : lesson.offset === 'right'
-                            ? 'translate-x-10'
-                            : 'translate-x-0';
-
-                        return (
-                          <div
-                            key={lesson.id}
-                            className={`flex flex-col items-center transition ${offsetClass}`}
-                          >
-                            <button
-                              disabled={!unlocked}
-                              onClick={() => startLesson(lesson)}
-                              className={`relative w-14 h-14 rounded-full flex items-center justify-center border-b-4 transition active:translate-y-1 ${
-                                isDone
-                                  ? 'bg-[#6F8F72] border-[#526D54] text-[#FFFCF7]'
-                                  : isActive
-                                  ? isChest
-                                    ? 'bg-[#D9A760] border-[#B38340] text-[#FFFCF7] ring-4 ring-[#EAD8BE]'
-                                    : 'bg-[#C97D6E] border-[#A35D50] text-[#FFFCF7] ring-4 ring-[#EED2CD]'
-                                  : 'bg-[#E6DDD0] border-[#CFC4B4] text-[#9A8E82] cursor-not-allowed'
-                              }`}
-                            >
-                              {isChest ? (
-                                <Gift size={22} />
-                              ) : isDone ? (
-                                <Star size={22} fill="currentColor" />
-                              ) : unlocked ? (
-                                <BookOpen size={20} />
-                              ) : (
-                                <Lock size={19} />
-                              )}
-                            </button>
-                            <span
-                              className={`mt-1.5 text-[11px] font-semibold text-center max-w-[145px] leading-tight ${
-                                unlocked ? 'text-[#4A4138]' : 'text-[#9A8E82]'
-                              }`}
-                            >
-                              {lesson.objectiveCode && (
-                                <span className="text-[10px] text-[#6F8F72] font-mono mr-1">
-                                  [{lesson.objectiveCode}]
-                                </span>
-                              )}
-                              {lesson.title}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </section>
-                );
-              })}
-            </>
+            </header>
           )}
 
-          {tab === 'practice' && (
-            <div className="space-y-3.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#EEF4EE] text-[#4F6E52] border border-[#CFE0CF]">
-                  {currentStimulus.type}
-                </span>
-                <span className="text-xs text-[#7A6F63]">
-                  {stimulusIdx + 1} / {DAILY_STIMULI.length}
-                </span>
-              </div>
-
-              <div className="p-4 rounded-3xl bg-[#FFFCF7] border border-[#E6DDD0] space-y-3.5 shadow-sm">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-full bg-[#EFE8DB] border border-[#DDD3C3] flex items-center justify-center text-base">
-                    {MENTOR.emoji}
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-[#3E362E]">{MENTOR.title}</div>
-                    <div className="text-[11px] text-[#7A6F63]">{MENTOR.role}</div>
-                  </div>
-                </div>
-
-                <p className="text-sm font-semibold leading-relaxed text-[#3E362E]">
-                  {currentStimulus.prompt}
-                </p>
-
-                <div className="p-2.5 rounded-2xl bg-[#FAF4E8] border border-[#E9DCC3] text-xs text-[#7A6546]">
-                  <span className="font-bold text-[#9A6B2F]">Pista:</span> {currentStimulus.hint}
-                </div>
-
-                {showAnswer ? (
-                  <div className="p-3 rounded-2xl bg-[#EEF4EE] border border-[#CFE0CF] text-xs text-[#3C573F] leading-relaxed">
-                    {currentStimulus.answer}
-                  </div>
-                ) : (
-                  <button
-                    onClick={() => setShowAnswer(true)}
-                    className="w-full py-2.5 rounded-2xl bg-[#EFE8DB] text-[#3E362E] font-semibold text-sm border border-[#DDD3C3]"
-                  >
-                    Mostrar respuesta
-                  </button>
-                )}
-
-                {showAnswer && (
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      onClick={() => {
-                        setShowAnswer(false);
-                        setStimulusIdx((i) => (i + 1) % DAILY_STIMULI.length);
-                      }}
-                      className="py-2.5 rounded-2xl bg-[#F6F1E7] border border-[#DDD3C3] text-[#6B6054] text-xs font-bold"
-                    >
-                      Repasar luego
-                    </button>
-                    <button
-                      onClick={() => {
-                        if (!data.completedStimuli.includes(currentStimulus.id)) {
-                          setData((p) => ({
-                            ...p,
-                            xp: p.xp + currentStimulus.xp,
-                            completedStimuli: [...p.completedStimuli, currentStimulus.id],
-                            mentor: computeUpdatedMentor(p.mentor, { type: 'stimulus_mastered' }),
-                            home: {
-                              ...p.home,
-                              funds: p.home.funds + 10,
-                            },
-                          }));
-                        }
-                        setShowAnswer(false);
-                        setStimulusIdx((i) => (i + 1) % DAILY_STIMULI.length);
-                      }}
-                      className="py-2.5 rounded-2xl bg-[#6F8F72] text-[#FFFCF7] text-xs font-bold"
-                    >
-                      Lo dominé (+$10)
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {tab === 'mentor' && (
-            <div className="space-y-4">
-              <div className="p-4 rounded-3xl bg-[#FFFCF7] border border-[#E6DDD0] space-y-3 shadow-sm">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-[#EFE8DB] border border-[#DDD3C3] flex items-center justify-center text-2xl shrink-0">
-                    {MENTOR.emoji}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2">
-                      <h2 className="font-extrabold text-base text-[#3E362E]">{MENTOR.title}</h2>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EFE8DB] ${mentorFeedback.color}`}>
-                        {mentorFeedback.label}
-                      </span>
-                    </div>
-                    <div className="text-[11px] text-[#7A6F63]">{MENTOR.role}</div>
-                  </div>
-                </div>
-
-                <p className="text-xs text-[#52483E] leading-relaxed">{MENTOR.bio}</p>
-
-                <div className="text-[11px] italic text-[#4D4339] bg-[#F6F1E7] p-2.5 rounded-xl border border-[#E6DDD0]">
-                  “{mentorFeedback.quote}”
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 pt-1">
-                  {[
-                    { label: 'Foco', val: mentorState.focus, color: 'bg-[#6F8F72]' },
-                    { label: 'Rigor diagnóstico', val: mentorState.rigor, color: 'bg-[#9A6B2F]' },
-                    { label: 'Pensamiento', val: mentorState.thinking, color: 'bg-[#7A9C88]' },
-                  ].map((bar) => (
-                    <div key={bar.label} className="space-y-1">
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="text-[#52483E] font-semibold">{bar.label}</span>
-                        <span className="font-mono text-[#7A6F63]">{bar.val}%</span>
-                      </div>
-                      <div className="w-full h-1.5 rounded-full bg-[#EFE8DB] overflow-hidden">
-                        <div
-                          className={`h-full rounded-full ${bar.color} transition-all`}
-                          style={{ width: `${bar.val}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                  <div className="p-2 rounded-xl bg-[#F6F1E7] border border-[#E6DDD0] flex flex-col justify-center">
-                    <span className="text-[10px] text-[#7A6F63] font-semibold">Dudas resueltas</span>
-                    <span className="text-sm font-black font-mono text-[#3E362E]">
-                      {mentorState.doubts}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-2.5">
-                <div className="px-1 flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 text-[#4F6E52] font-bold text-xs">
-                    <Brain size={14} /> Prompts Socráticos
-                  </div>
-                  <span className="text-[10px] text-[#7A6F63] font-mono">
-                    Usados: {mentorState.promptsUsed}
+          <main
+            className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-20 sm:pb-4 ${
+              tab === 'home' ? 'px-0 pt-0' : 'px-4 py-3.5 space-y-5'
+            }`}
+          >
+            {tab === 'route' && (
+              <>
+                <div className="flex items-center justify-between px-1">
+                  <span className="text-xs text-[#7A6F63]">
+                    {completedLessons.length} de {totalLessons} lecciones ({overallProgress}%)
+                  </span>
+                  <span className="text-[11px] text-[#9A6B2F] flex items-center gap-1 font-bold">
+                    <Flame size={12} /> Racha {data.streak}
                   </span>
                 </div>
 
-                {MENTOR.socraticPrompts.map((p) => {
-                  const isCopied = copiedPromptId === p.id;
+                {UNITS.map((unit) => {
+                  const unitDoneCount = unit.lessons.filter((l) =>
+                    completedLessons.includes(l.id)
+                  ).length;
+                  const unitPercent = Math.round((unitDoneCount / unit.lessons.length) * 100);
+
                   return (
-                    <div
-                      key={p.id}
-                      className="p-3.5 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] space-y-2 shadow-sm"
-                    >
-                      <div className="text-sm font-bold flex items-center gap-2 text-[#3E362E]">
-                        <Terminal size={14} className="text-[#6F8F72]" /> {p.title}
+                    <section key={unit.id} className="space-y-4">
+                      <div className="p-3.5 rounded-2xl bg-[#6F8F72] shadow-sm flex items-center justify-between gap-3">
+                        <div className="flex-1 min-w-0">
+                          <div className="text-[10px] font-black tracking-widest uppercase text-[#EBF2EC]">
+                            {unit.number} · {unitPercent}%
+                          </div>
+                          <h2 className="text-base font-extrabold text-[#FFFCF7] leading-tight mt-0.5">
+                            {unit.title}
+                          </h2>
+                          <div className="text-[11px] text-[#EBF2EC] mt-0.5 truncate">
+                            {unit.subtitle}
+                          </div>
+                        </div>
+                        <div className="w-10 h-10 rounded-2xl bg-[#FFFCF7]/20 flex items-center justify-center text-xl shrink-0">
+                          {MENTOR.emoji}
+                        </div>
                       </div>
-                      <p className="text-xs text-[#52483E] leading-relaxed bg-[#F6F1E7] p-2.5 rounded-xl border border-[#E6DDD0]">
-                        {p.text}
-                      </p>
-                      <button
-                        onClick={() => handleCopyPrompt(p)}
-                        className={`w-full py-2 rounded-xl text-xs font-semibold border transition flex items-center justify-center gap-1.5 ${
-                          isCopied
-                            ? 'bg-[#EEF4EE] border-[#CFE0CF] text-[#4F6E52]'
-                            : 'bg-[#EFE8DB] border-[#DDD3C3] text-[#3E362E]'
-                        }`}
-                      >
-                        {isCopied ? (
-                          <>
-                            <Check size={14} /> Copiado (+Pensamiento)
-                          </>
-                        ) : (
-                          'Copiar prompt'
-                        )}
-                      </button>
-                    </div>
+
+                      <div className="flex flex-col items-center space-y-5 py-1">
+                        {unit.lessons.map((lesson) => {
+                          const isDone = completedLessons.includes(lesson.id);
+                          const unlocked = isLessonUnlocked(lesson.id);
+                          const isActive = unlocked && !isDone;
+                          const isChest = lesson.type === 'chest';
+
+                          const offsetClass =
+                            lesson.offset === 'left'
+                              ? '-translate-x-10'
+                              : lesson.offset === 'right'
+                              ? 'translate-x-10'
+                              : 'translate-x-0';
+
+                          return (
+                            <div
+                              key={lesson.id}
+                              className={`flex flex-col items-center transition ${offsetClass}`}
+                            >
+                              <button
+                                disabled={!unlocked}
+                                onClick={() => startLesson(lesson)}
+                                className={`relative w-14 h-14 rounded-full flex items-center justify-center border-b-4 transition active:translate-y-1 ${
+                                  isDone
+                                    ? 'bg-[#6F8F72] border-[#526D54] text-[#FFFCF7]'
+                                    : isActive
+                                    ? isChest
+                                      ? 'bg-[#D9A760] border-[#B38340] text-[#FFFCF7] ring-4 ring-[#EAD8BE]'
+                                      : 'bg-[#C97D6E] border-[#A35D50] text-[#FFFCF7] ring-4 ring-[#EED2CD]'
+                                    : 'bg-[#E6DDD0] border-[#CFC4B4] text-[#9A8E82] cursor-not-allowed'
+                                }`}
+                              >
+                                {isChest ? (
+                                  <Gift size={22} />
+                                ) : isDone ? (
+                                  <Star size={22} fill="currentColor" />
+                                ) : unlocked ? (
+                                  <BookOpen size={20} />
+                                ) : (
+                                  <Lock size={19} />
+                                )}
+                              </button>
+                              <span
+                                className={`mt-1.5 text-[11px] font-semibold text-center max-w-[145px] leading-tight ${
+                                  unlocked ? 'text-[#4A4138]' : 'text-[#9A8E82]'
+                                }`}
+                              >
+                                {lesson.objectiveCode && (
+                                  <span className="text-[10px] text-[#6F8F72] font-mono mr-1">
+                                    [{lesson.objectiveCode}]
+                                  </span>
+                                )}
+                                {lesson.title}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </section>
                   );
                 })}
-              </div>
-            </div>
-          )}
+              </>
+            )}
 
-          {tab === 'home' && (
-            <div className="space-y-4">
-              <div
-                className={`overflow-hidden border-b ${activeMood.bg} ${activeMood.border} shadow-sm transition-colors duration-300`}
-              >
-                {!imgError && (
-                  <button
-                    type="button"
-                    onClick={handlePortraitTap}
-                    title="Toca para hablar"
-                    className="relative w-full h-96 bg-[#E5DDD1] block text-left focus:outline-none active:opacity-95 transition"
-                  >
-                    <img
-                      src={activeMood.image}
-                      alt={companionLabel}
-                      onError={() => setImgError(true)}
-                      className="w-full h-full object-cover object-[50%_20%]"
-                    />
-                    <div className="absolute top-3 right-3 flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FFFCF7]/90 backdrop-blur-sm border border-[#EAD8BE] text-[#9A6B2F] text-xs font-bold shadow-sm">
-                      <Wallet size={12} /> ${data.home.funds}
-                    </div>
-                  </button>
-                )}
-
-                <div className="p-4 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-lg font-extrabold text-[#3E362E]">{companionLabel}</h2>
-                    <span className={`text-[11px] font-bold ${activeMood.color}`}>
-                      {activeMood.label}
-                    </span>
-                  </div>
-
-                  <p
-                    onClick={handlePortraitTap}
-                    className="text-xs text-[#4D4339] leading-relaxed italic cursor-pointer"
-                  >
-                    {activeMood.line}
-                  </p>
-
-                  <div className="text-[11px] text-[#6B6054] bg-[#FFFCF7]/80 p-2.5 rounded-xl border border-[#E6DDD0]">
-                    {data.home.lastEvent}
-                  </div>
-                </div>
-              </div>
-
-              <div className="px-4 space-y-4">
-                <div
-                  className={`p-3 rounded-2xl border flex items-center justify-between gap-2 shadow-sm ${
-                    rentDueDays <= 2
-                      ? 'bg-[#F9EDED] border-[#EACCCC] text-[#8F4343]'
-                      : 'bg-[#FFFCF7] border-[#E6DDD0] text-[#52483E]'
-                  }`}
-                >
-                  <div className="flex items-center gap-2 text-xs font-semibold">
-                    <CalendarDays size={15} />
-                    <span>
-                      {rentDueDays === 0
-                        ? 'Alquiler vencido — Seguridad en riesgo'
-                        : `Próximo pago de alquiler en ${rentDueDays} ${
-                            rentDueDays === 1 ? 'día' : 'días'
-                          }`}
-                    </span>
-                  </div>
-                  <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-lg bg-black/5">
-                    $45
+            {tab === 'practice' && (
+              <div className="space-y-3.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#EEF4EE] text-[#4F6E52] border border-[#CFE0CF]">
+                    {currentStimulus.type}
+                  </span>
+                  <span className="text-xs text-[#7A6F63]">
+                    {stimulusIdx + 1} / {DAILY_STIMULI.length}
                   </span>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] grid grid-cols-2 gap-3 shadow-sm">
-                  {[
-                    { label: 'Seguridad', val: data.home.stats.security, icon: Shield, color: 'bg-[#6F8F72]' },
-                    { label: 'Afecto', val: data.home.stats.affection, icon: Heart, color: 'bg-[#C97D6E]' },
-                    { label: 'Saciedad', val: data.home.stats.hunger, icon: Utensils, color: 'bg-[#D4A159]' },
-                    { label: 'Salud', val: data.home.stats.health, icon: Activity, color: 'bg-[#7A9C88]' },
-                  ].map((bar) => {
-                    const Icon = bar.icon;
-                    return (
+                <div className="p-4 rounded-3xl bg-[#FFFCF7] border border-[#E6DDD0] space-y-3.5 shadow-sm">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-full bg-[#EFE8DB] border border-[#DDD3C3] flex items-center justify-center text-base">
+                      {MENTOR.emoji}
+                    </div>
+                    <div>
+                      <div className="text-xs font-bold text-[#3E362E]">{MENTOR.title}</div>
+                      <div className="text-[11px] text-[#7A6F63]">{MENTOR.role}</div>
+                    </div>
+                  </div>
+
+                  <p className="text-sm font-semibold leading-relaxed text-[#3E362E]">
+                    {currentStimulus.prompt}
+                  </p>
+
+                  <div className="p-2.5 rounded-2xl bg-[#FAF4E8] border border-[#E9DCC3] text-xs text-[#7A6546]">
+                    <span className="font-bold text-[#9A6B2F]">Pista:</span> {currentStimulus.hint}
+                  </div>
+
+                  {showAnswer ? (
+                    <div className="p-3 rounded-2xl bg-[#EEF4EE] border border-[#CFE0CF] text-xs text-[#3C573F] leading-relaxed">
+                      {currentStimulus.answer}
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => setShowAnswer(true)}
+                      className="w-full py-2.5 rounded-2xl bg-[#EFE8DB] text-[#3E362E] font-semibold text-sm border border-[#DDD3C3]"
+                    >
+                      Mostrar respuesta
+                    </button>
+                  )}
+
+                  {showAnswer && (
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        onClick={() => {
+                          setShowAnswer(false);
+                          setStimulusIdx((i) => (i + 1) % DAILY_STIMULI.length);
+                        }}
+                        className="py-2.5 rounded-2xl bg-[#F6F1E7] border border-[#DDD3C3] text-[#6B6054] text-xs font-bold"
+                      >
+                        Repasar luego
+                      </button>
+                      <button
+                        onClick={() => {
+                          if (!data.completedStimuli.includes(currentStimulus.id)) {
+                            setData((p) => ({
+                              ...p,
+                              xp: p.xp + currentStimulus.xp,
+                              completedStimuli: [...p.completedStimuli, currentStimulus.id],
+                              mentor: computeUpdatedMentor(p.mentor, { type: 'stimulus_mastered' }),
+                              home: {
+                                ...p.home,
+                                funds: p.home.funds + 10,
+                              },
+                            }));
+                          }
+                          setShowAnswer(false);
+                          setStimulusIdx((i) => (i + 1) % DAILY_STIMULI.length);
+                        }}
+                        className="py-2.5 rounded-2xl bg-[#6F8F72] text-[#FFFCF7] text-xs font-bold"
+                      >
+                        Lo dominé (+$10)
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {tab === 'mentor' && (
+              <div className="space-y-4">
+                <div className="p-4 rounded-3xl bg-[#FFFCF7] border border-[#E6DDD0] space-y-3 shadow-sm">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-2xl bg-[#EFE8DB] border border-[#DDD3C3] flex items-center justify-center text-2xl shrink-0">
+                      {MENTOR.emoji}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <h2 className="font-extrabold text-base text-[#3E362E]">{MENTOR.title}</h2>
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EFE8DB] ${mentorFeedback.color}`}>
+                          {mentorFeedback.label}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-[#7A6F63]">{MENTOR.role}</div>
+                    </div>
+                  </div>
+
+                  <p className="text-xs text-[#52483E] leading-relaxed">{MENTOR.bio}</p>
+
+                  <div className="text-[11px] italic text-[#4D4339] bg-[#F6F1E7] p-2.5 rounded-xl border border-[#E6DDD0]">
+                    “{mentorFeedback.quote}”
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 pt-1">
+                    {[
+                      { label: 'Foco', val: mentorState.focus, color: 'bg-[#6F8F72]' },
+                      { label: 'Rigor diagnóstico', val: mentorState.rigor, color: 'bg-[#9A6B2F]' },
+                      { label: 'Pensamiento', val: mentorState.thinking, color: 'bg-[#7A9C88]' },
+                    ].map((bar) => (
                       <div key={bar.label} className="space-y-1">
                         <div className="flex items-center justify-between text-[11px]">
-                          <span className="flex items-center gap-1 text-[#52483E] font-semibold">
-                            <Icon size={12} /> {bar.label}
-                          </span>
+                          <span className="text-[#52483E] font-semibold">{bar.label}</span>
                           <span className="font-mono text-[#7A6F63]">{bar.val}%</span>
                         </div>
                         <div className="w-full h-1.5 rounded-full bg-[#EFE8DB] overflow-hidden">
@@ -911,367 +766,519 @@ export default function App() {
                           />
                         </div>
                       </div>
-                    );
-                  })}
+                    ))}
+                    <div className="p-2 rounded-xl bg-[#F6F1E7] border border-[#E6DDD0] flex flex-col justify-center">
+                      <span className="text-[10px] text-[#7A6F63] font-semibold">Dudas resueltas</span>
+                      <span className="text-sm font-black font-mono text-[#3E362E]">
+                        {mentorState.doubts}
+                      </span>
+                    </div>
+                  </div>
                 </div>
 
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between px-1">
-                    <span className="text-xs font-bold text-[#3E362E]">Cuidar del hogar</span>
-                    <span className="text-xs font-bold text-[#9A6B2F]">
-                      Fondos: ${data.home.funds}
+                <div className="space-y-2.5">
+                  <div className="px-1 flex items-center justify-between">
+                    <div className="flex items-center gap-1.5 text-[#4F6E52] font-bold text-xs">
+                      <Brain size={14} /> Prompts Socráticos
+                    </div>
+                    <span className="text-[10px] text-[#7A6F63] font-mono">
+                      Usados: {mentorState.promptsUsed}
                     </span>
                   </div>
 
-                  {HOME_ITEMS.map((item) => {
-                    const owned = data.home.inventory[item.id] || 0;
-                    const canAfford = data.home.funds >= item.cost;
+                  {MENTOR.socraticPrompts.map((p) => {
+                    const isCopied = copiedPromptId === p.id;
                     return (
                       <div
-                        key={item.id}
-                        className="p-3 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] flex items-center justify-between gap-3 shadow-sm"
+                        key={p.id}
+                        className="p-3.5 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] space-y-2 shadow-sm"
                       >
-                        <div className="min-w-0 flex-1">
-                          <div className="text-xs font-bold text-[#3E362E]">
-                            {item.name}{' '}
-                            {owned > 0 && (
-                              <span className="text-[#6F8F72] font-mono">x{owned}</span>
-                            )}
-                          </div>
-                          <div className="text-[11px] text-[#7A6F63] mt-0.5">{item.desc}</div>
+                        <div className="text-sm font-bold flex items-center gap-2 text-[#3E362E]">
+                          <Terminal size={14} className="text-[#6F8F72]" /> {p.title}
                         </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          {owned > 0 && (
-                            <button
-                              onClick={() => applyItemEffect(item, true)}
-                              className="px-2.5 py-1.5 rounded-xl bg-[#6F8F72] text-[#FFFCF7] text-[11px] font-bold"
-                            >
-                              Usar
-                            </button>
+                        <p className="text-xs text-[#52483E] leading-relaxed bg-[#F6F1E7] p-2.5 rounded-xl border border-[#E6DDD0]">
+                          {p.text}
+                        </p>
+                        <button
+                          onClick={() => handleCopyPrompt(p)}
+                          className={`w-full py-2 rounded-xl text-xs font-semibold border transition flex items-center justify-center gap-1.5 ${
+                            isCopied
+                              ? 'bg-[#EEF4EE] border-[#CFE0CF] text-[#4F6E52]'
+                              : 'bg-[#EFE8DB] border-[#DDD3C3] text-[#3E362E]'
+                          }`}
+                        >
+                          {isCopied ? (
+                            <>
+                              <Check size={14} /> Copiado (+Pensamiento)
+                            </>
+                          ) : (
+                            'Copiar prompt'
                           )}
-                          <button
-                            disabled={!canAfford}
-                            onClick={() => applyItemEffect(item, false)}
-                            className="px-2.5 py-1.5 rounded-xl bg-[#C97D6E] disabled:bg-[#E6DDD0] disabled:text-[#9A8E82] text-[#FFFCF7] text-[11px] font-bold"
-                          >
-                            ${item.cost}
-                          </button>
-                        </div>
+                        </button>
                       </div>
                     );
                   })}
                 </div>
-
-                <div className="space-y-2 pt-2 border-t border-[#E6DDD0]">
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      onClick={handleExportJson}
-                      className="py-2.5 rounded-xl bg-[#FFFCF7] border border-[#E6DDD0] text-[#52483E] text-xs font-semibold flex items-center justify-center gap-1.5"
-                    >
-                      <Download size={14} /> Exportar JSON
-                    </button>
-                    <button
-                      onClick={() => fileInputRef.current?.click()}
-                      className="py-2.5 rounded-xl bg-[#FFFCF7] border border-[#E6DDD0] text-[#52483E] text-xs font-semibold flex items-center justify-center gap-1.5"
-                    >
-                      <Upload size={14} /> Importar JSON
-                    </button>
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="application/json"
-                      onChange={handleImportJson}
-                      className="hidden"
-                    />
-                  </div>
-                  {importMsg && (
-                    <div className="text-center text-[11px] text-[#4F6E52]">{importMsg}</div>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-        </main>
-
-        {activeLesson && (
-          <div className="absolute inset-0 bg-[#F6F1E7] z-30 flex flex-col p-3.5 overflow-hidden">
-            <div className="flex items-center gap-2.5 mb-3 shrink-0">
-              <button
-                onClick={() => setActiveLesson(null)}
-                className="p-1.5 rounded-xl bg-[#FFFCF7] border border-[#E6DDD0] text-[#7A6F63]"
-              >
-                <XCircle size={19} />
-              </button>
-              <div className="flex-1 h-2 rounded-full bg-[#E6DDD0] overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-[#6F8F72] transition-all duration-300"
-                  style={{
-                    width:
-                      lessonPhase === 'learn'
-                        ? `${Math.round(((slideIdx + 1) / Math.max(1, activeLesson._slides.length)) * 35)}%`
-                        : lessonPhase === 'quiz'
-                        ? `${35 + Math.round((answeredCount / Math.max(1, totalInitialExercises)) * 65)}%`
-                        : '100%',
-                  }}
-                />
-              </div>
-              <span className="text-xs font-bold text-[#9A6B2F]">
-                +${activeLesson.type === 'chest' ? 40 : 25}
-              </span>
-            </div>
-
-            {lessonPhase === 'learn' && activeLesson._slides[slideIdx] && (
-              <div className="flex-1 flex flex-col min-h-0">
-                <div className="flex-1 overflow-y-auto space-y-3 pr-1">
-                  <div className="flex items-center justify-between">
-                    <div className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#EEF4EE] text-[#4F6E52] border border-[#CFE0CF]">
-                      <Lightbulb size={12} /> Fundamento {slideIdx + 1}/{activeLesson._slides.length}
-                    </div>
-                    {activeLesson.objectiveCode && (
-                      <span className="text-[11px] font-mono text-[#7A6F63]">
-                        Obj. {activeLesson.objectiveCode}
-                      </span>
-                    )}
-                  </div>
-
-                  <h2 className="text-lg font-extrabold leading-tight text-[#3E362E]">
-                    {activeLesson._slides[slideIdx].heading}
-                  </h2>
-
-                  <p className="text-[13px] text-[#4A4138] leading-relaxed bg-[#FFFCF7] p-3 rounded-2xl border border-[#E6DDD0] whitespace-pre-line shadow-sm">
-                    {activeLesson._slides[slideIdx].body}
-                  </p>
-
-                  {Array.isArray(activeLesson._slides[slideIdx].table) && (
-                    <div className="overflow-x-auto rounded-2xl border border-[#E6DDD0] bg-[#FFFCF7]">
-                      <table className="w-full text-left text-[11px]">
-                        <thead>
-                          <tr className="bg-[#EFE8DB] border-b border-[#DDD3C3] text-[#3E362E]">
-                            {activeLesson._slides[slideIdx].table[0].map((head, hi) => (
-                              <th key={hi} className="px-2.5 py-1.5 font-bold">
-                                {head}
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[#EDE6DA]">
-                          {activeLesson._slides[slideIdx].table.slice(1).map((row, ri) => (
-                            <tr key={ri}>
-                              {row.map((cell, ci) => (
-                                <td key={ci} className="px-2.5 py-1.5 text-[#52483E]">
-                                  {cell}
-                                </td>
-                              ))}
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-
-                  {activeLesson._slides[slideIdx].example && (
-                    <div className="p-3 rounded-2xl bg-[#EEF4EE] border border-[#CFE0CF] font-mono text-[11px] text-[#3C573F] whitespace-pre-line">
-                      {activeLesson._slides[slideIdx].example}
-                    </div>
-                  )}
-                </div>
-
-                <div className="pt-2.5 flex gap-2 shrink-0">
-                  {slideIdx > 0 && (
-                    <button
-                      onClick={() => setSlideIdx((s) => s - 1)}
-                      className="px-3.5 py-3 rounded-2xl bg-[#FFFCF7] border border-[#DDD3C3] text-[#52483E] font-bold text-sm"
-                    >
-                      <ChevronLeft size={18} />
-                    </button>
-                  )}
-                  {slideIdx < activeLesson._slides.length - 1 ? (
-                    <button
-                      onClick={() => setSlideIdx((s) => s + 1)}
-                      className="flex-1 py-3 rounded-2xl bg-[#6F8F72] text-[#FFFCF7] font-bold text-sm flex items-center justify-center gap-1.5"
-                    >
-                      Siguiente tarjeta <ChevronRight size={17} />
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => setLessonPhase('quiz')}
-                      className="flex-1 py-3 rounded-2xl bg-[#C97D6E] text-[#FFFCF7] font-bold text-sm flex items-center justify-center gap-1.5"
-                    >
-                      Iniciar examen ({totalInitialExercises} ítems) <ChevronRight size={17} />
-                    </button>
-                  )}
-                </div>
               </div>
             )}
 
-            {lessonPhase === 'quiz' && currentExercise && (
-              <div className="flex-1 flex flex-col min-h-0">
-                <div className="flex-1 overflow-y-auto space-y-3 pr-1">
-                  <div className="flex items-center justify-between">
-                    <div
-                      className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
-                        currentExercise.isRetry
-                          ? 'bg-[#F9EDED] text-[#A84E4E] border-[#EACCCC]'
-                          : 'bg-[#FAF2E6] text-[#9A6B2F] border-[#EAD8BE]'
-                      }`}
+            {tab === 'home' && (
+              <div className="space-y-4">
+                <div
+                  className={`overflow-hidden border-b ${activeMood.bg} ${activeMood.border} shadow-sm transition-colors duration-300`}
+                >
+                  {!imgError && (
+                    <button
+                      type="button"
+                      onClick={handlePortraitTap}
+                      title="Toca para hablar"
+                      className="relative w-full h-96 bg-[#E5DDD1] block text-left focus:outline-none active:opacity-95 transition"
                     >
-                      {currentExercise.isRetry ? (
-                        <AlertTriangle size={12} />
-                      ) : (
-                        <ShieldAlert size={12} />
-                      )}
-                      {currentExercise.isRetry
-                        ? 'Reintento obligatorio'
-                        : currentExercise.kind === 'multi'
-                        ? 'Selección múltiple'
-                        : 'Diagnóstico'}
+                      <img
+                        src={activeMood.image}
+                        alt={companionLabel}
+                        onError={() => setImgError(true)}
+                        className="w-full h-full object-cover object-[50%_20%]"
+                      />
+                      <div className="absolute top-3 right-3 flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FFFCF7]/90 backdrop-blur-sm border border-[#EAD8BE] text-[#9A6B2F] text-xs font-bold shadow-sm">
+                        <Wallet size={12} /> ${data.home.funds}
+                      </div>
+                    </button>
+                  )}
+
+                  <div className="p-4 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-lg font-extrabold text-[#3E362E]">{companionLabel}</h2>
+                      <span className={`text-[11px] font-bold ${activeMood.color}`}>
+                        {activeMood.label}
+                      </span>
                     </div>
-                    <span className="text-xs font-mono text-[#7A6F63]">
-                      Restan: {queue.length}
+
+                    <p
+                      onClick={handlePortraitTap}
+                      className="text-xs text-[#4D4339] leading-relaxed italic cursor-pointer"
+                    >
+                      {activeMood.line}
+                    </p>
+
+                    <div className="text-[11px] text-[#6B6054] bg-[#FFFCF7]/80 p-2.5 rounded-xl border border-[#E6DDD0]">
+                      {data.home.lastEvent}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="px-4 space-y-4">
+                  <div
+                    className={`p-3 rounded-2xl border flex items-center justify-between gap-2 shadow-sm ${
+                      rentDueDays <= 2
+                        ? 'bg-[#F9EDED] border-[#EACCCC] text-[#8F4343]'
+                        : 'bg-[#FFFCF7] border-[#E6DDD0] text-[#52483E]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 text-xs font-semibold">
+                      <CalendarDays size={15} />
+                      <span>
+                        {rentDueDays === 0
+                          ? 'Alquiler vencido — Seguridad en riesgo'
+                          : `Próximo pago de alquiler en ${rentDueDays} ${
+                              rentDueDays === 1 ? 'día' : 'días'
+                            }`}
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-lg bg-black/5">
+                      $45
                     </span>
                   </div>
 
-                  <h2 className="text-sm font-bold leading-snug text-[#3E362E]">
-                    {currentExercise.question}
-                  </h2>
-
-                  <div className="space-y-2">
-                    {currentExercise.options.map((opt, idx) => {
-                      const isMulti = currentExercise.kind === 'multi';
-                      const isSelected = isMulti
-                        ? pickedMulti.includes(idx)
-                        : pickedSingle === idx;
-                      const isRightOption = isMulti
-                        ? currentExercise.correct.includes(idx)
-                        : idx === currentExercise.correct;
-
-                      let style = 'bg-[#FFFCF7] border-[#E6DDD0] text-[#4A4138]';
-                      if (checked) {
-                        if (isRightOption) {
-                          style = 'bg-[#EEF4EE] border-[#6F8F72] text-[#3C573F]';
-                        } else if (isSelected && !isRightOption) {
-                          style = 'bg-[#F9EDED] border-[#C97D6E] text-[#8F4343]';
-                        }
-                      } else if (isSelected) {
-                        style = 'bg-[#FAF4E8] border-[#C97D6E] text-[#3E362E]';
-                      }
-
+                  <div className="p-3.5 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] grid grid-cols-2 gap-3 shadow-sm">
+                    {[
+                      { label: 'Seguridad', val: data.home.stats.security, icon: Shield, color: 'bg-[#6F8F72]' },
+                      { label: 'Afecto', val: data.home.stats.affection, icon: Heart, color: 'bg-[#C97D6E]' },
+                      { label: 'Saciedad', val: data.home.stats.hunger, icon: Utensils, color: 'bg-[#D4A159]' },
+                      { label: 'Salud', val: data.home.stats.health, icon: Activity, color: 'bg-[#7A9C88]' },
+                    ].map((bar) => {
+                      const Icon = bar.icon;
                       return (
-                        <button
-                          key={idx}
-                          disabled={checked}
-                          onClick={() => {
-                            if (isMulti) {
-                              setPickedMulti((prev) =>
-                                prev.includes(idx) ? prev.filter((x) => x !== idx) : [...prev, idx]
-                              );
-                            } else {
-                              setPickedSingle(idx);
-                            }
-                          }}
-                          className={`w-full text-left p-3 rounded-2xl border text-[13px] transition flex items-start gap-2.5 ${style}`}
-                        >
-                          <span className="mt-0.5 shrink-0 w-4 h-4 rounded border border-current flex items-center justify-center text-[10px]">
-                            {isSelected ? '✓' : ''}
-                          </span>
-                          <span>{opt}</span>
-                        </button>
+                        <div key={bar.label} className="space-y-1">
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span className="flex items-center gap-1 text-[#52483E] font-semibold">
+                              <Icon size={12} /> {bar.label}
+                            </span>
+                            <span className="font-mono text-[#7A6F63]">{bar.val}%</span>
+                          </div>
+                          <div className="w-full h-1.5 rounded-full bg-[#EFE8DB] overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${bar.color} transition-all`}
+                              style={{ width: `${bar.val}%` }}
+                            />
+                          </div>
+                        </div>
                       );
                     })}
                   </div>
 
-                  {checked && (
-                    <div
-                      className={`p-3 rounded-2xl border text-xs leading-relaxed ${
-                        lastWasCorrect
-                          ? 'bg-[#EEF4EE] border-[#CFE0CF] text-[#3C573F]'
-                          : 'bg-[#F9EDED] border-[#EACCCC] text-[#8F4343]'
-                      }`}
-                    >
-                      <div className="font-bold mb-1">
-                        {lastWasCorrect
-                          ? '¡Correcto!'
-                          : 'Incorrecto — esta pregunta volverá al final de la cola.'}
-                      </div>
-                      {currentExercise.explanation}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between px-1">
+                      <span className="text-xs font-bold text-[#3E362E]">Cuidar del hogar</span>
+                      <span className="text-xs font-bold text-[#9A6B2F]">
+                        Fondos: ${data.home.funds}
+                      </span>
                     </div>
-                  )}
-                </div>
 
-                <div className="pt-2.5 shrink-0">
-                  {!checked ? (
-                    <button
-                      disabled={
-                        currentExercise.kind === 'multi'
-                          ? pickedMulti.length === 0
-                          : pickedSingle === null
-                      }
-                      onClick={handleCheckAnswer}
-                      className="w-full py-3 rounded-2xl bg-[#6F8F72] disabled:bg-[#DDD3C3] disabled:text-[#8C7F72] text-[#FFFCF7] font-bold text-sm"
-                    >
-                      Comprobar respuesta
-                    </button>
-                  ) : (
-                    <button
-                      onClick={handleNextExercise}
-                      className={`w-full py-3 rounded-2xl font-bold text-sm text-[#FFFCF7] ${
-                        lastWasCorrect ? 'bg-[#6F8F72]' : 'bg-[#C97D6E]'
-                      }`}
-                    >
-                      {lastWasCorrect ? 'Siguiente pregunta' : 'Entendido, seguir'}
-                    </button>
-                  )}
+                    {HOME_ITEMS.map((item) => {
+                      const owned = data.home.inventory[item.id] || 0;
+                      const canAfford = data.home.funds >= item.cost;
+                      return (
+                        <div
+                          key={item.id}
+                          className="p-3 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] flex items-center justify-between gap-3 shadow-sm"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="text-xs font-bold text-[#3E362E]">
+                              {item.name}{' '}
+                              {owned > 0 && (
+                                <span className="text-[#6F8F72] font-mono">x{owned}</span>
+                              )}
+                            </div>
+                            <div className="text-[11px] text-[#7A6F63] mt-0.5">{item.desc}</div>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {owned > 0 && (
+                              <button
+                                onClick={() => applyItemEffect(item, true)}
+                                className="px-2.5 py-1.5 rounded-xl bg-[#6F8F72] text-[#FFFCF7] text-[11px] font-bold"
+                              >
+                                Usar
+                              </button>
+                            )}
+                            <button
+                              disabled={!canAfford}
+                              onClick={() => applyItemEffect(item, false)}
+                              className="px-2.5 py-1.5 rounded-xl bg-[#C97D6E] disabled:bg-[#E6DDD0] disabled:text-[#9A8E82] text-[#FFFCF7] text-[11px] font-bold"
+                            >
+                              ${item.cost}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="space-y-2 pt-2 border-t border-[#E6DDD0]">
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        onClick={handleExportJson}
+                        className="py-2.5 rounded-xl bg-[#FFFCF7] border border-[#E6DDD0] text-[#52483E] text-xs font-semibold flex items-center justify-center gap-1.5"
+                      >
+                        <Download size={14} /> Exportar JSON
+                      </button>
+                      <button
+                        onClick={() => fileInputRef.current?.click()}
+                        className="py-2.5 rounded-xl bg-[#FFFCF7] border border-[#E6DDD0] text-[#52483E] text-xs font-semibold flex items-center justify-center gap-1.5"
+                      >
+                        <Upload size={14} /> Importar JSON
+                      </button>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="application/json"
+                        onChange={handleImportJson}
+                        className="hidden"
+                      />
+                    </div>
+                    {importMsg && (
+                      <div className="text-center text-[11px] text-[#4F6E52]">{importMsg}</div>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
+          </main>
 
-            {lessonPhase === 'summary' && (
-              <div className="flex-1 flex flex-col justify-between items-center text-center py-4">
-                <div className="space-y-3.5 my-auto">
-                  <div className="w-16 h-16 mx-auto rounded-3xl bg-[#EEF4EE] border border-[#CFE0CF] flex items-center justify-center text-[#6F8F72]">
-                    <Target size={34} />
-                  </div>
-                  <h2 className="text-xl font-extrabold text-[#3E362E]">Lección completada</h2>
-                  <p className="text-xs text-[#7A6F63] max-w-xs mx-auto">
-                    Llevas algo de sustento a casa.
-                  </p>
-                  <div className="grid grid-cols-2 gap-2.5 pt-1">
-                    <div className="p-3 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0]">
-                      <div className="text-[11px] text-[#7A6F63]">Precisión</div>
-                      <div
-                        className={`text-lg font-black mt-0.5 ${
-                          accuracy >= 85 ? 'text-[#4F6E52]' : 'text-[#9A6B2F]'
-                        }`}
-                      >
-                        {accuracy}%
-                      </div>
-                    </div>
-                    <div className="p-3 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0]">
-                      <div className="text-[11px] text-[#7A6F63]">Ganancia</div>
-                      <div className="text-lg font-black text-[#6F8F72] mt-0.5">
-                        +${lastLoot?.cash ?? 25}
-                      </div>
-                    </div>
-                  </div>
-                  {lastLoot?.item && (
-                    <div className="p-2.5 rounded-2xl bg-[#FAF2E6] border border-[#EAD8BE] text-xs text-[#7A5624]">
-                      Objeto obtenido: <strong>{lastLoot.item.name}</strong>
-                    </div>
-                  )}
-                </div>
-
+          {activeLesson && (
+            <div className="absolute inset-0 bg-[#F6F1E7] z-30 flex flex-col p-3.5 overflow-hidden">
+              <div className="flex items-center gap-2.5 mb-3 shrink-0">
                 <button
                   onClick={() => setActiveLesson(null)}
-                  className="w-full py-3 rounded-2xl bg-[#6F8F72] text-[#FFFCF7] font-bold text-sm shrink-0"
+                  className="p-1.5 rounded-xl bg-[#FFFCF7] border border-[#E6DDD0] text-[#7A6F63]"
                 >
-                  Volver
+                  <XCircle size={19} />
                 </button>
+                <div className="flex-1 h-2 rounded-full bg-[#E6DDD0] overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[#6F8F72] transition-all duration-300"
+                    style={{
+                      width:
+                        lessonPhase === 'learn'
+                          ? `${Math.round(((slideIdx + 1) / Math.max(1, activeLesson._slides.length)) * 35)}%`
+                          : lessonPhase === 'quiz'
+                          ? `${35 + Math.round((answeredCount / Math.max(1, totalInitialExercises)) * 65)}%`
+                          : '100%',
+                    }}
+                  />
+                </div>
+                <span className="text-xs font-bold text-[#9A6B2F]">
+                  +${activeLesson.type === 'chest' ? 40 : 25}
+                </span>
               </div>
-            )}
-          </div>
-        )}
 
-        <nav className="bg-[#FFFCF7] border-t border-[#E6DDD0] px-2 py-1.5 grid grid-cols-4 gap-1 shrink-0">
+              {lessonPhase === 'learn' && activeLesson._slides[slideIdx] && (
+                <div className="flex-1 flex flex-col min-h-0">
+                  <div className="flex-1 overflow-y-auto space-y-3 pr-1">
+                    <div className="flex items-center justify-between">
+                      <div className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#EEF4EE] text-[#4F6E52] border border-[#CFE0CF]">
+                        <Lightbulb size={12} /> Fundamento {slideIdx + 1}/{activeLesson._slides.length}
+                      </div>
+                      {activeLesson.objectiveCode && (
+                        <span className="text-[11px] font-mono text-[#7A6F63]">
+                          Obj. {activeLesson.objectiveCode}
+                        </span>
+                      )}
+                    </div>
+
+                    <h2 className="text-lg font-extrabold leading-tight text-[#3E362E]">
+                      {activeLesson._slides[slideIdx].heading}
+                    </h2>
+
+                    <p className="text-[13px] text-[#4A4138] leading-relaxed bg-[#FFFCF7] p-3 rounded-2xl border border-[#E6DDD0] whitespace-pre-line shadow-sm">
+                      {activeLesson._slides[slideIdx].body}
+                    </p>
+
+                    {Array.isArray(activeLesson._slides[slideIdx].table) && (
+                      <div className="overflow-x-auto rounded-2xl border border-[#E6DDD0] bg-[#FFFCF7]">
+                        <table className="w-full text-left text-[11px]">
+                          <thead>
+                            <tr className="bg-[#EFE8DB] border-b border-[#DDD3C3] text-[#3E362E]">
+                              {activeLesson._slides[slideIdx].table[0].map((head, hi) => (
+                                <th key={hi} className="px-2.5 py-1.5 font-bold">
+                                  {head}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#EDE6DA]">
+                            {activeLesson._slides[slideIdx].table.slice(1).map((row, ri) => (
+                              <tr key={ri}>
+                                {row.map((cell, ci) => (
+                                  <td key={ci} className="px-2.5 py-1.5 text-[#52483E]">
+                                    {cell}
+                                  </td>
+                                ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+
+                    {activeLesson._slides[slideIdx].example && (
+                      <div className="p-3 rounded-2xl bg-[#EEF4EE] border border-[#CFE0CF] font-mono text-[11px] text-[#3C573F] whitespace-pre-line">
+                        {activeLesson._slides[slideIdx].example}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="pt-2.5 flex gap-2 shrink-0">
+                    {slideIdx > 0 && (
+                      <button
+                        onClick={() => setSlideIdx((s) => s - 1)}
+                        className="px-3.5 py-3 rounded-2xl bg-[#FFFCF7] border border-[#DDD3C3] text-[#52483E] font-bold text-sm"
+                      >
+                        <ChevronLeft size={18} />
+                      </button>
+                    )}
+                    {slideIdx < activeLesson._slides.length - 1 ? (
+                      <button
+                        onClick={() => setSlideIdx((s) => s + 1)}
+                        className="flex-1 py-3 rounded-2xl bg-[#6F8F72] text-[#FFFCF7] font-bold text-sm flex items-center justify-center gap-1.5"
+                      >
+                        Siguiente tarjeta <ChevronRight size={17} />
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => setLessonPhase('quiz')}
+                        className="flex-1 py-3 rounded-2xl bg-[#C97D6E] text-[#FFFCF7] font-bold text-sm flex items-center justify-center gap-1.5"
+                      >
+                        Iniciar examen ({totalInitialExercises} ítems) <ChevronRight size={17} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {lessonPhase === 'quiz' && currentExercise && (
+                <div className="flex-1 flex flex-col min-h-0">
+                  <div className="flex-1 overflow-y-auto space-y-3 pr-1">
+                    <div className="flex items-center justify-between">
+                      <div
+                        className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
+                          currentExercise.isRetry
+                            ? 'bg-[#F9EDED] text-[#A84E4E] border-[#EACCCC]'
+                            : 'bg-[#FAF2E6] text-[#9A6B2F] border-[#EAD8BE]'
+                        }`}
+                      >
+                        {currentExercise.isRetry ? (
+                          <AlertTriangle size={12} />
+                        ) : (
+                          <ShieldAlert size={12} />
+                        )}
+                        {currentExercise.isRetry
+                          ? 'Reintento obligatorio'
+                          : currentExercise.kind === 'multi'
+                          ? 'Selección múltiple'
+                          : 'Diagnóstico'}
+                      </div>
+                      <span className="text-xs font-mono text-[#7A6F63]">
+                        Restan: {queue.length}
+                      </span>
+                    </div>
+
+                    <h2 className="text-sm font-bold leading-snug text-[#3E362E]">
+                      {currentExercise.question}
+                    </h2>
+
+                    <div className="space-y-2">
+                      {currentExercise.options.map((opt, idx) => {
+                        const isMulti = currentExercise.kind === 'multi';
+                        const isSelected = isMulti
+                          ? pickedMulti.includes(idx)
+                          : pickedSingle === idx;
+                        const isRightOption = isMulti
+                          ? currentExercise.correct.includes(idx)
+                          : idx === currentExercise.correct;
+
+                        let style = 'bg-[#FFFCF7] border-[#E6DDD0] text-[#4A4138]';
+                        if (checked) {
+                          if (isRightOption) {
+                            style = 'bg-[#EEF4EE] border-[#6F8F72] text-[#3C573F]';
+                          } else if (isSelected && !isRightOption) {
+                            style = 'bg-[#F9EDED] border-[#C97D6E] text-[#8F4343]';
+                          }
+                        } else if (isSelected) {
+                          style = 'bg-[#FAF4E8] border-[#C97D6E] text-[#3E362E]';
+                        }
+
+                        return (
+                          <button
+                            key={idx}
+                            disabled={checked}
+                            onClick={() => {
+                              if (isMulti) {
+                                setPickedMulti((prev) =>
+                                  prev.includes(idx) ? prev.filter((x) => x !== idx) : [...prev, idx]
+                                );
+                              } else {
+                                setPickedSingle(idx);
+                              }
+                            }}
+                            className={`w-full text-left p-3 rounded-2xl border text-[13px] transition flex items-start gap-2.5 ${style}`}
+                          >
+                            <span className="mt-0.5 shrink-0 w-4 h-4 rounded border border-current flex items-center justify-center text-[10px]">
+                              {isSelected ? '✓' : ''}
+                            </span>
+                            <span>{opt}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {checked && (
+                      <div
+                        className={`p-3 rounded-2xl border text-xs leading-relaxed ${
+                          lastWasCorrect
+                            ? 'bg-[#EEF4EE] border-[#CFE0CF] text-[#3C573F]'
+                            : 'bg-[#F9EDED] border-[#EACCCC] text-[#8F4343]'
+                        }`}
+                      >
+                        <div className="font-bold mb-1">
+                          {lastWasCorrect
+                            ? '¡Correcto!'
+                            : 'Incorrecto — esta pregunta volverá al final de la cola.'}
+                        </div>
+                        {currentExercise.explanation}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="pt-2.5 shrink-0">
+                    {!checked ? (
+                      <button
+                        disabled={
+                          currentExercise.kind === 'multi'
+                            ? pickedMulti.length === 0
+                            : pickedSingle === null
+                        }
+                        onClick={handleCheckAnswer}
+                        className="w-full py-3 rounded-2xl bg-[#6F8F72] disabled:bg-[#DDD3C3] disabled:text-[#8C7F72] text-[#FFFCF7] font-bold text-sm"
+                      >
+                        Comprobar respuesta
+                      </button>
+                    ) : (
+                      <button
+                        onClick={handleNextExercise}
+                        className={`w-full py-3 rounded-2xl font-bold text-sm text-[#FFFCF7] ${
+                          lastWasCorrect ? 'bg-[#6F8F72]' : 'bg-[#C97D6E]'
+                        }`}
+                      >
+                        {lastWasCorrect ? 'Siguiente pregunta' : 'Entendido, seguir'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {lessonPhase === 'summary' && (
+                <div className="flex-1 flex flex-col justify-between items-center text-center py-4">
+                  <div className="space-y-3.5 my-auto">
+                    <div className="w-16 h-16 mx-auto rounded-3xl bg-[#EEF4EE] border border-[#CFE0CF] flex items-center justify-center text-[#6F8F72]">
+                      <Target size={34} />
+                    </div>
+                    <h2 className="text-xl font-extrabold text-[#3E362E]">Lección completada</h2>
+                    <p className="text-xs text-[#7A6F63] max-w-xs mx-auto">
+                      Llevas algo de sustento a casa.
+                    </p>
+                    <div className="grid grid-cols-2 gap-2.5 pt-1">
+                      <div className="p-3 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0]">
+                        <div className="text-[11px] text-[#7A6F63]">Precisión</div>
+                        <div
+                          className={`text-lg font-black mt-0.5 ${
+                            accuracy >= 85 ? 'text-[#4F6E52]' : 'text-[#9A6B2F]'
+                          }`}
+                        >
+                          {accuracy}%
+                        </div>
+                      </div>
+                      <div className="p-3 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0]">
+                        <div className="text-[11px] text-[#7A6F63]">Ganancia</div>
+                        <div className="text-lg font-black text-[#6F8F72] mt-0.5">
+                          +${lastLoot?.cash ?? 25}
+                        </div>
+                      </div>
+                    </div>
+                    {lastLoot?.item && (
+                      <div className="p-2.5 rounded-2xl bg-[#FAF2E6] border border-[#EAD8BE] text-xs text-[#7A5624]">
+                        Objeto obtenido: <strong>{lastLoot.item.name}</strong>
+                      </div>
+                    )}
+                  </div>
+
+                  <button
+                    onClick={() => setActiveLesson(null)}
+                    className="w-full py-3 rounded-2xl bg-[#6F8F72] text-[#FFFCF7] font-bold text-sm shrink-0"
+                  >
+                    Volver
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* BARRA INFERIOR FIJA (fuera del contenedor de scroll y con safe-area) */}
+        <nav
+          className="fixed bottom-0 inset-x-0 sm:static bg-[#FFFCF7] border-t border-[#E6DDD0] px-2 pt-1.5 grid grid-cols-4 gap-1 shrink-0 z-40"
+          style={{ paddingBottom: 'max(0.375rem, env(safe-area-inset-bottom))' }}
+        >
           {[
             { id: 'route', label: 'Ruta', icon: MapIcon },
             { id: 'practice', label: 'Repaso', icon: Play },
