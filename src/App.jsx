@@ -261,12 +261,12 @@ export default function App() {
     if (reactionTimerRef.current) clearTimeout(reactionTimerRef.current);
     const moodKey = item.reactionMood || 'shy';
     const cfg = WIFE_STATES[moodKey] || WIFE_STATES.safe;
-    const seed = Math.floor(Math.random() * 100);
+    const seed = Math.floor(Math.random() * 100) + completedLessons.length;
     const variant = pickVariant(
-      { ...cfg, lines: item.reactionLines || cfg.lines },
+      cfg,
       NEUTRAL_USER_TOKEN,
-      completedLessons.length,
-      seed
+      seed,
+      item.reactionLines || []
     );
 
     setTempReaction({
