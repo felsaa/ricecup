@@ -27,6 +27,7 @@ import {
   CalendarDays,
   Check,
   Compass,
+  Sparkles,
 } from 'lucide-react';
 
 import {
@@ -41,6 +42,7 @@ import { HOME_ITEMS, WIFE_STATES, getWifeMood, pickVariant, applyDailyDecay } fr
 
 const STORAGE_KEY = 'ricecup_home_v6';
 const NEUTRAL_USER_TOKEN = 'cariño';
+const AMBIENT_ROTATE_MS = 3 * 60 * 1000; // 3 minutos
 
 const INTRO_SCENES = [
   {
@@ -167,11 +169,12 @@ function clamp(v) {
 
 export default function App() {
   const [data, setData] = useState(loadState);
-  const [tab, setTab] = useState('home');
+  const [tab, setTab] = useState('wife');
   const [introIdx, setIntroIdx] = useState(0);
   const [importMsg, setImportMsg] = useState('');
   const [imgError, setImgError] = useState(false);
   const [tapCount, setTapCount] = useState(0);
+  const [ambientTick, setAmbientTick] = useState(0);
   const [copiedPromptId, setCopiedPromptId] = useState(null);
   const fileInputRef = useRef(null);
 
@@ -209,11 +212,20 @@ export default function App() {
     };
   }, []);
 
+  // Rotación periódica de expresión y frase según el estado actual de bienestar
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setAmbientTick((t) => t + 1);
+    }, AMBIENT_ROTATE_MS);
+    return () => clearInterval(timer);
+  }, []);
+
   const companionLabel = 'Esposa';
   const completedLessons = data.completedLessons || [];
   const mentorState = data.mentor || createInitialMentorState();
   const mentorFeedback = getMentorFeedback(mentorState, completedLessons.length);
-  const baseWifeMood = getWifeMood(data.home, NEUTRAL_USER_TOKEN, completedLessons.length, tapCount);
+  const variantSeed = tapCount + ambientTick;
+  const baseWifeMood = getWifeMood(data.home, NEUTRAL_USER_TOKEN, completedLessons.length, variantSeed);
   const activeMood = tempReaction || baseWifeMood;
 
   useEffect(() => {
@@ -227,6 +239,7 @@ export default function App() {
     : 0;
 
   const rentDueDays = typeof data.home.rentDueDays === 'number' ? data.home.rentDueDays : 7;
+  const stats = data.home.stats;
 
   const isLessonUnlocked = (lessonId) => {
     const idx = allLessonIds.indexOf(lessonId);
@@ -511,40 +524,122 @@ export default function App() {
       ? Math.max(0, Math.round(((totalInitialExercises - mistakes) / totalInitialExercises) * 100))
       : 100;
 
+  const hudChips = [
+    { icon: Wallet, value: `$${data.home.funds}`, cls: 'bg-[#FFFCF7]/90 text-[#9A6B2F] border-[#EAD8BE]' },
+    { icon: Shield, value: `${stats.security}%`, cls: 'bg-[#EEF4EE]/90 text-[#4F6E52] border-[#CFE0CF]' },
+    { icon: Heart, value: `${stats.affection}%`, cls: 'bg-[#FBF0EE]/90 text-[#B36255] border-[#EED2CD]' },
+    { icon: Utensils, value: `${stats.hunger}%`, cls: 'bg-[#FAF2E6]/90 text-[#9A6B2F] border-[#EAD8BE]' },
+    { icon: Activity, value: `${stats.health}%`, cls: 'bg-[#EDF3EF]/90 text-[#466855] border-[#C6D8CE]' },
+  ];
+
   return (
     <div className="h-dvh overflow-hidden bg-[#EDE6DA] text-[#3E362E] flex items-center justify-center p-0 sm:p-4">
       <div className="w-full max-w-md h-full sm:h-[760px] bg-[#F6F1E7] sm:border sm:border-[#DDD3C3] sm:rounded-[2.5rem] flex flex-col overflow-hidden shadow-xl">
         <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
-          {tab !== 'home' && (
+          {tab !== 'wife' && (
             <header className="px-3.5 pt-3 pb-2.5 flex items-center justify-between border-b border-[#E6DDD0] bg-[#FFFCF7] shrink-0 gap-2">
-              <button onClick={() => setTab('home')} className="text-left min-w-0">
+              <button onClick={() => setTab('wife')} className="text-left min-w-0">
                 <div className="font-bold text-sm leading-none truncate text-[#3E362E]">
-                  {companionLabel}
+                  {tab === 'home' ? 'Hogar' : companionLabel}
                 </div>
                 <div className={`text-[10px] font-semibold mt-1 ${activeMood.color}`}>
                   {activeMood.label}
                 </div>
               </button>
 
-              <div className="flex items-center gap-1.5 shrink-0">
-                <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FAF2E6] border border-[#EAD8BE] text-[#9A6B2F] text-xs font-bold">
-                  <Wallet size={11} /> ${data.home.funds}
-                </div>
-                <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EEF4EE] border border-[#CFE0CF] text-[#4F6E52] text-xs font-bold">
-                  <Shield size={11} /> {data.home.stats.security}%
-                </div>
-                <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FBF0EE] border border-[#EED2CD] text-[#B36255] text-xs font-bold">
-                  <Heart size={11} /> {data.home.stats.affection}%
-                </div>
+              <div className="flex items-center gap-1 flex-wrap justify-end">
+                {hudChips.map((chip, idx) => {
+                  const Icon = chip.icon;
+                  return (
+                    <div
+                      key={idx}
+                      className={`flex items-center gap-0.5 px-1.5 py-0.5 rounded-full border text-[10px] font-bold ${chip.cls}`}
+                    >
+                      <Icon size={10} /> {chip.value}
+                    </div>
+                  );
+                })}
               </div>
             </header>
           )}
 
           <main
-            className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-24 sm:pb-6 ${
-              tab === 'home' ? 'px-0 pt-0' : 'px-4 py-3.5 space-y-5'
+            className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden ${
+              tab === 'wife' ? 'p-0 pb-16 sm:pb-0' : 'px-4 py-3.5 pb-24 sm:pb-6 space-y-5'
             }`}
           >
+            {tab === 'wife' && (
+              <div className="relative w-full h-full bg-[#2A241F] select-none overflow-hidden">
+                {!imgError ? (
+                  <button
+                    type="button"
+                    onClick={handlePortraitTap}
+                    title="Toca para conversar"
+                    className="absolute inset-0 w-full h-full block focus:outline-none active:opacity-95 transition"
+                  >
+                    <img
+                      src={activeMood.image}
+                      alt={companionLabel}
+                      onError={() => setImgError(true)}
+                      className="w-full h-full object-cover object-[50%_18%]"
+                    />
+                  </button>
+                ) : (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center text-[#E6DDD0]/70 gap-2 p-6 text-center">
+                    <Sparkles size={28} />
+                    <span className="text-xs">No se pudo cargar la expresión actual.</span>
+                  </div>
+                )}
+
+                {/* Gradiente sutil superior para indicadores */}
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/45 to-transparent" />
+
+                {/* Indicadores flotantes superiores */}
+                <div className="absolute top-3 inset-x-3 z-10 flex items-start justify-between gap-2 pointer-events-none">
+                  <div className="flex flex-col gap-1">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/45 backdrop-blur-md text-[#FFFCF7] text-xs font-bold border border-white/15 w-fit">
+                      {companionLabel}
+                    </span>
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-black/35 backdrop-blur-md text-[#F6F1E7] text-[10px] font-semibold w-fit">
+                      {activeMood.label}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap justify-end gap-1 max-w-[66%]">
+                    {hudChips.map((chip, idx) => {
+                      const Icon = chip.icon;
+                      return (
+                        <div
+                          key={idx}
+                          className={`flex items-center gap-1 px-2 py-0.5 rounded-full backdrop-blur-md border text-[10px] font-bold shadow-sm ${chip.cls}`}
+                        >
+                          <Icon size={10} /> {chip.value}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Gradiente inferior para lectura cómoda */}
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-60 bg-gradient-to-t from-black/80 via-black/45 to-transparent" />
+
+                {/* Diálogo superpuesto */}
+                <div
+                  onClick={handlePortraitTap}
+                  className="absolute inset-x-3.5 bottom-4 z-10 cursor-pointer space-y-2"
+                >
+                  <div className="p-3.5 rounded-2xl bg-black/50 backdrop-blur-md border border-white/15 text-[#FFFCF7] shadow-lg space-y-1.5">
+                    <p className="text-[13px] leading-relaxed italic text-[#FFFCF7]">
+                      {activeMood.line}
+                    </p>
+                    <div className="text-[11px] text-[#E6DDD0]/85 border-t border-white/10 pt-1.5">
+                      {data.home.lastEvent}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {tab === 'route' && (
               <>
                 <div className="flex items-center justify-between px-1">
@@ -827,171 +922,126 @@ export default function App() {
             {tab === 'home' && (
               <div className="space-y-4">
                 <div
-                  className={`overflow-hidden border-b ${activeMood.bg} ${activeMood.border} shadow-sm transition-colors duration-300`}
+                  className={`p-3 rounded-2xl border flex items-center justify-between gap-2 shadow-sm ${
+                    rentDueDays <= 2
+                      ? 'bg-[#F9EDED] border-[#EACCCC] text-[#8F4343]'
+                      : 'bg-[#FFFCF7] border-[#E6DDD0] text-[#52483E]'
+                  }`}
                 >
-                  {!imgError && (
-                    <button
-                      type="button"
-                      onClick={handlePortraitTap}
-                      title="Toca para hablar"
-                      className="relative w-full h-96 bg-[#E5DDD1] block text-left focus:outline-none active:opacity-95 transition"
-                    >
-                      <img
-                        src={activeMood.image}
-                        alt={companionLabel}
-                        onError={() => setImgError(true)}
-                        className="w-full h-full object-cover object-[50%_20%]"
-                      />
-                      <div className="absolute top-3 right-3 flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FFFCF7]/90 backdrop-blur-sm border border-[#EAD8BE] text-[#9A6B2F] text-xs font-bold shadow-sm">
-                        <Wallet size={12} /> ${data.home.funds}
-                      </div>
-                    </button>
-                  )}
-
-                  <div className="p-4 space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <h2 className="text-lg font-extrabold text-[#3E362E]">{companionLabel}</h2>
-                      <span className={`text-[11px] font-bold ${activeMood.color}`}>
-                        {activeMood.label}
-                      </span>
-                    </div>
-
-                    <p
-                      onClick={handlePortraitTap}
-                      className="text-xs text-[#4D4339] leading-relaxed italic cursor-pointer"
-                    >
-                      {activeMood.line}
-                    </p>
-
-                    <div className="text-[11px] text-[#6B6054] bg-[#FFFCF7]/80 p-2.5 rounded-xl border border-[#E6DDD0]">
-                      {data.home.lastEvent}
-                    </div>
+                  <div className="flex items-center gap-2 text-xs font-semibold">
+                    <CalendarDays size={15} />
+                    <span>
+                      {rentDueDays === 0
+                        ? 'Alquiler vencido — Seguridad en riesgo'
+                        : `Próximo pago de alquiler en ${rentDueDays} ${
+                            rentDueDays === 1 ? 'día' : 'días'
+                          }`}
+                    </span>
                   </div>
+                  <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-lg bg-black/5">
+                    $45
+                  </span>
                 </div>
 
-                <div className="px-4 space-y-4">
-                  <div
-                    className={`p-3 rounded-2xl border flex items-center justify-between gap-2 shadow-sm ${
-                      rentDueDays <= 2
-                        ? 'bg-[#F9EDED] border-[#EACCCC] text-[#8F4343]'
-                        : 'bg-[#FFFCF7] border-[#E6DDD0] text-[#52483E]'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2 text-xs font-semibold">
-                      <CalendarDays size={15} />
-                      <span>
-                        {rentDueDays === 0
-                          ? 'Alquiler vencido — Seguridad en riesgo'
-                          : `Próximo pago de alquiler en ${rentDueDays} ${
-                              rentDueDays === 1 ? 'día' : 'días'
-                            }`}
-                      </span>
-                    </div>
-                    <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-lg bg-black/5">
-                      $45
+                <div className="p-3.5 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] grid grid-cols-2 gap-3 shadow-sm">
+                  {[
+                    { label: 'Seguridad', val: stats.security, icon: Shield, color: 'bg-[#6F8F72]' },
+                    { label: 'Afecto', val: stats.affection, icon: Heart, color: 'bg-[#C97D6E]' },
+                    { label: 'Saciedad', val: stats.hunger, icon: Utensils, color: 'bg-[#D4A159]' },
+                    { label: 'Salud', val: stats.health, icon: Activity, color: 'bg-[#7A9C88]' },
+                  ].map((bar) => {
+                    const Icon = bar.icon;
+                    return (
+                      <div key={bar.label} className="space-y-1">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="flex items-center gap-1 text-[#52483E] font-semibold">
+                            <Icon size={12} /> {bar.label}
+                          </span>
+                          <span className="font-mono text-[#7A6F63]">{bar.val}%</span>
+                        </div>
+                        <div className="w-full h-1.5 rounded-full bg-[#EFE8DB] overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${bar.color} transition-all`}
+                            style={{ width: `${bar.val}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between px-1">
+                    <span className="text-xs font-bold text-[#3E362E]">Cuidar del hogar</span>
+                    <span className="text-xs font-bold text-[#9A6B2F]">
+                      Fondos: ${data.home.funds}
                     </span>
                   </div>
 
-                  <div className="p-3 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] grid grid-cols-2 gap-2.5 shadow-sm">
-                    {[
-                      { label: 'Seguridad', val: data.home.stats.security, icon: Shield, color: 'bg-[#6F8F72]' },
-                      { label: 'Afecto', val: data.home.stats.affection, icon: Heart, color: 'bg-[#C97D6E]' },
-                      { label: 'Saciedad', val: data.home.stats.hunger, icon: Utensils, color: 'bg-[#D4A159]' },
-                      { label: 'Salud', val: data.home.stats.health, icon: Activity, color: 'bg-[#7A9C88]' },
-                    ].map((bar) => {
-                      const Icon = bar.icon;
-                      return (
-                        <div key={bar.label} className="space-y-1">
-                          <div className="flex items-center justify-between text-[11px]">
-                            <span className="flex items-center gap-1 text-[#52483E] font-semibold">
-                              <Icon size={12} /> {bar.label}
-                            </span>
-                            <span className="font-mono text-[#7A6F63]">{bar.val}%</span>
-                          </div>
-                          <div className="w-full h-1.5 rounded-full bg-[#EFE8DB] overflow-hidden">
-                            <div
-                              className={`h-full rounded-full ${bar.color} transition-all`}
-                              style={{ width: `${bar.val}%` }}
-                            />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between px-1">
-                      <span className="text-xs font-bold text-[#3E362E]">Cuidar del hogar</span>
-                      <span className="text-xs font-bold text-[#9A6B2F]">
-                        Fondos: ${data.home.funds}
-                      </span>
-                    </div>
-
-                    {HOME_ITEMS.map((item) => {
-                      const owned = data.home.inventory[item.id] || 0;
-                      const canAfford = data.home.funds >= item.cost;
-                      return (
-                        <div
-                          key={item.id}
-                          className="p-3 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] flex items-center justify-between gap-3 shadow-sm"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <div className="text-xs font-bold text-[#3E362E]">
-                              {item.name}{' '}
-                              {owned > 0 && (
-                                <span className="text-[#6F8F72] font-mono">x{owned}</span>
-                              )}
-                            </div>
-                            <div className="text-[11px] text-[#7A6F63] mt-0.5">{item.desc}</div>
-                          </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
+                  {HOME_ITEMS.map((item) => {
+                    const owned = data.home.inventory[item.id] || 0;
+                    const canAfford = data.home.funds >= item.cost;
+                    return (
+                      <div
+                        key={item.id}
+                        className="p-3 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] flex items-center justify-between gap-3 shadow-sm"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-bold text-[#3E362E]">
+                            {item.name}{' '}
                             {owned > 0 && (
-                              <button
-                                onClick={() => applyItemEffect(item, true)}
-                                className="px-2.5 py-1.5 rounded-xl bg-[#6F8F72] text-[#FFFCF7] text-[11px] font-bold"
-                              >
-                                Usar
-                              </button>
+                              <span className="text-[#6F8F72] font-mono">x{owned}</span>
                             )}
-                            <button
-                              disabled={!canAfford}
-                              onClick={() => applyItemEffect(item, false)}
-                              className="px-2.5 py-1.5 rounded-xl bg-[#C97D6E] disabled:bg-[#E6DDD0] disabled:text-[#9A8E82] text-[#FFFCF7] text-[11px] font-bold"
-                            >
-                              ${item.cost}
-                            </button>
                           </div>
+                          <div className="text-[11px] text-[#7A6F63] mt-0.5">{item.desc}</div>
                         </div>
-                      );
-                    })}
-                  </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {owned > 0 && (
+                            <button
+                              onClick={() => applyItemEffect(item, true)}
+                              className="px-2.5 py-1.5 rounded-xl bg-[#6F8F72] text-[#FFFCF7] text-[11px] font-bold"
+                            >
+                              Usar
+                            </button>
+                          )}
+                          <button
+                            disabled={!canAfford}
+                            onClick={() => applyItemEffect(item, false)}
+                            className="px-2.5 py-1.5 rounded-xl bg-[#C97D6E] disabled:bg-[#E6DDD0] disabled:text-[#9A8E82] text-[#FFFCF7] text-[11px] font-bold"
+                          >
+                            ${item.cost}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
 
-                  <div className="space-y-2 pt-2 border-t border-[#E6DDD0]">
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        onClick={handleExportJson}
-                        className="py-2.5 rounded-xl bg-[#FFFCF7] border border-[#E6DDD0] text-[#52483E] text-xs font-semibold flex items-center justify-center gap-1.5"
-                      >
-                        <Download size={14} /> Exportar JSON
-                      </button>
-                      <button
-                        onClick={() => fileInputRef.current?.click()}
-                        className="py-2.5 rounded-xl bg-[#FFFCF7] border border-[#E6DDD0] text-[#52483E] text-xs font-semibold flex items-center justify-center gap-1.5"
-                      >
-                        <Upload size={14} /> Importar JSON
-                      </button>
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="application/json"
-                        onChange={handleImportJson}
-                        className="hidden"
-                      />
-                    </div>
-                    {importMsg && (
-                      <div className="text-center text-[11px] text-[#4F6E52]">{importMsg}</div>
-                    )}
+                <div className="space-y-2 pt-2 border-t border-[#E6DDD0]">
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      onClick={handleExportJson}
+                      className="py-2.5 rounded-xl bg-[#FFFCF7] border border-[#E6DDD0] text-[#52483E] text-xs font-semibold flex items-center justify-center gap-1.5"
+                    >
+                      <Download size={14} /> Exportar JSON
+                    </button>
+                    <button
+                      onClick={() => fileInputRef.current?.click()}
+                      className="py-2.5 rounded-xl bg-[#FFFCF7] border border-[#E6DDD0] text-[#52483E] text-xs font-semibold flex items-center justify-center gap-1.5"
+                    >
+                      <Upload size={14} /> Importar JSON
+                    </button>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="application/json"
+                      onChange={handleImportJson}
+                      className="hidden"
+                    />
                   </div>
+                  {importMsg && (
+                    <div className="text-center text-[11px] text-[#4F6E52]">{importMsg}</div>
+                  )}
                 </div>
               </div>
             )}
@@ -1277,10 +1327,11 @@ export default function App() {
         </div>
 
         <nav
-          className="fixed bottom-0 inset-x-0 sm:static bg-[#FFFCF7] border-t border-[#E6DDD0] px-2 pt-1.5 grid grid-cols-4 gap-1 shrink-0 z-40"
+          className="fixed bottom-0 inset-x-0 sm:static bg-[#FFFCF7] border-t border-[#E6DDD0] px-1.5 pt-1.5 grid grid-cols-5 gap-0.5 shrink-0 z-40"
           style={{ paddingBottom: 'max(0.375rem, env(safe-area-inset-bottom))' }}
         >
           {[
+            { id: 'wife', label: 'Esposa', icon: Heart },
             { id: 'route', label: 'Ruta', icon: MapIcon },
             { id: 'practice', label: 'Repaso', icon: Play },
             { id: 'mentor', label: 'Mentor', icon: Compass },
