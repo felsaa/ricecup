@@ -49,8 +49,9 @@ import {
 
 const STORAGE_KEY = 'ricecup_home_v6';
 const NEUTRAL_USER_TOKEN = 'cariño';
-const TYPEWRITER_MS = 34; // velocidad de escritura por carácter
-const HOLD_AFTER_TYPING_MS = 15000; // espera mínima tras terminar de escribirse
+const TYPEWRITER_MS = 34;
+const HOLD_AFTER_TYPING_MS = 15000;
+const CROSSFADE_MS = 650;
 const WIFE_FALLBACK_IMAGE = '/wife/happy.webp';
 
 const INTRO_SCENES = [
@@ -205,6 +206,12 @@ export default function App() {
 
   const [typedChars, setTypedChars] = useState(0);
   const [typingDone, setTypingDone] = useState(false);
+  const [lineFadeKey, setLineFadeKey] = useState(0);
+
+  const [prevPortraitSrc, setPrevPortraitSrc] = useState(null);
+  const [crossfadeActive, setCrossfadeActive] = useState(false);
+  const prevPortraitRef = useRef(null);
+  const crossfadeTimerRef = useRef(null);
 
   const [activeLesson, setActiveLesson] = useState(null);
   const [lessonPhase, setLessonPhase] = useState('learn');
@@ -234,6 +241,7 @@ export default function App() {
   useEffect(() => {
     return () => {
       if (reactionTimerRef.current) clearTimeout(reactionTimerRef.current);
+      if (crossfadeTimerRef.current) clearTimeout(crossfadeTimerRef.current);
     };
   }, []);
 
@@ -267,10 +275,45 @@ export default function App() {
   const activeMood = tempReaction || baseWifeMood;
   const fullLine = activeMood.line || '';
 
+  const portraitSrc = fallbackUsed
+    ? WIFE_FALLBACK_IMAGE
+    : EXPRESSION_IMAGES[activeMood.expression] || activeMood.image || WIFE_FALLBACK_IMAGE;
+
+  useEffect(() => {
+    setImgError(false);
+    setFallbackUsed(false);
+  }, [activeMood.expression, activeMood.image]);
+
+  // Crossfade de dos capas: conserva el retrato previo debajo mientras entra el nuevo
+  useEffect(() => {
+    const currentPrev = prevPortraitRef.current;
+    if (currentPrev && currentPrev !== portraitSrc) {
+      setPrevPortraitSrc(currentPrev);
+      setCrossfadeActive(false);
+
+      const raf = requestAnimationFrame(() => {
+        setCrossfadeActive(true);
+      });
+
+      if (crossfadeTimerRef.current) clearTimeout(crossfadeTimerRef.current);
+      crossfadeTimerRef.current = setTimeout(() => {
+        setPrevPortraitSrc(null);
+        setCrossfadeActive(false);
+      }, CROSSFADE_MS + 80);
+
+      prevPortraitRef.current = portraitSrc;
+      return () => cancelAnimationFrame(raf);
+    }
+
+    prevPortraitRef.current = portraitSrc;
+    return undefined;
+  }, [portraitSrc]);
+
   // Escritura progresiva carácter a carácter
   useEffect(() => {
     setTypedChars(0);
     setTypingDone(false);
+    setLineFadeKey((k) => k + 1);
 
     if (!fullLine) {
       setTypingDone(true);
@@ -303,15 +346,6 @@ export default function App() {
 
     return () => clearTimeout(timer);
   }, [tab, activeLesson, tempReaction, typingDone]);
-
-  const portraitSrc = fallbackUsed
-    ? WIFE_FALLBACK_IMAGE
-    : EXPRESSION_IMAGES[activeMood.expression] || activeMood.image || WIFE_FALLBACK_IMAGE;
-
-  useEffect(() => {
-    setImgError(false);
-    setFallbackUsed(false);
-  }, [portraitSrc]);
 
   const allLessonIds = UNITS.flatMap((u) => u.lessons.map((l) => l.id));
   const totalLessons = allLessonIds.length;
@@ -628,19 +662,23 @@ export default function App() {
       <style>{`
         @keyframes wifeBreathe {
           0%, 100% { transform: scale(1) translateY(0px); }
-          50% { transform: scale(1.016) translateY(-3px); }
+          50% { transform: scale(1.015) translateY(-2.5px); }
         }
-        @keyframes wifeCrossfade {
-          from { opacity: 0.25; }
+        @keyframes lineSoftIn {
+          from { opacity: 0.45; }
           to { opacity: 1; }
         }
-        .wife-ambient {
+        .wife-breath-layer {
           transform-origin: 50% 85%;
-          animation: wifeBreathe var(--breath-dur, 6.2s) ease-in-out infinite, wifeCrossfade 420ms ease-out;
-          will-change: transform, opacity;
+          animation: wifeBreathe var(--breath-dur, 6.2s) ease-in-out infinite;
+          will-change: transform;
+        }
+        .line-soft-in {
+          animation: lineSoftIn 260ms ease-out;
         }
         @media (prefers-reduced-motion: reduce) {
-          .wife-ambient { animation: none; }
+          .wife-breath-layer,
+          .line-soft-in { animation: none; }
         }
       `}</style>
 
@@ -681,20 +719,39 @@ export default function App() {
             {isWifeTab && (
               <div className="relative w-full h-full bg-[#2A241F] select-none overflow-hidden">
                 {!imgError ? (
-                  <img
-                    key={portraitSrc}
-                    src={portraitSrc}
-                    alt={companionLabel}
+                  <div
+                    className="wife-breath-layer absolute inset-0 w-full h-full"
                     style={{ '--breath-dur': breathDuration }}
-                    onError={() => {
-                      if (!fallbackUsed && portraitSrc !== WIFE_FALLBACK_IMAGE) {
-                        setFallbackUsed(true);
-                      } else {
-                        setImgError(true);
-                      }
-                    }}
-                    className="wife-ambient absolute inset-0 w-full h-full object-cover object-[50%_18%]"
-                  />
+                  >
+                    {prevPortraitSrc && prevPortraitSrc !== portraitSrc && (
+                      <img
+                        src={prevPortraitSrc}
+                        alt=""
+                        aria-hidden="true"
+                        className="absolute inset-0 w-full h-full object-cover object-[50%_18%]"
+                      />
+                    )}
+                    <img
+                      src={portraitSrc}
+                      alt={companionLabel}
+                      onError={() => {
+                        if (!fallbackUsed && portraitSrc !== WIFE_FALLBACK_IMAGE) {
+                          setFallbackUsed(true);
+                        } else {
+                          setImgError(true);
+                        }
+                      }}
+                      style={{
+                        transition: `opacity ${CROSSFADE_MS}ms ease-in-out`,
+                        opacity: prevPortraitSrc && prevPortraitSrc !== portraitSrc
+                          ? crossfadeActive
+                            ? 1
+                            : 0
+                          : 1,
+                      }}
+                      className="absolute inset-0 w-full h-full object-cover object-[50%_18%]"
+                    />
+                  </div>
                 ) : (
                   <div className="absolute inset-0 flex flex-col items-center justify-center text-[#E6DDD0]/70 gap-2 p-6 text-center">
                     <Sparkles size={28} />
@@ -732,7 +789,10 @@ export default function App() {
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 h-52 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
 
                 <div className="absolute inset-x-3.5 bottom-16 z-10 pointer-events-none">
-                  <div className="p-3.5 rounded-2xl bg-[#2A241F]/60 backdrop-blur-md border border-white/15 text-[#F6F1E7] shadow-lg min-h-[4.25rem]">
+                  <div
+                    key={lineFadeKey}
+                    className="line-soft-in p-3.5 rounded-2xl bg-[#2A241F]/65 backdrop-blur-md border border-white/15 text-[#F6F1E7] shadow-lg min-h-[4.25rem]"
+                  >
                     <p className="text-[13px] leading-relaxed italic text-[#F6F1E7]">
                       {visibleLine}
                       {!typingDone && <span className="opacity-70">▍</span>}
