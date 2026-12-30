@@ -40,26 +40,26 @@ import { UNITS } from './data/curriculum';
 import { HOME_ITEMS, WIFE_STATES, getWifeMood, pickVariant, applyDailyDecay } from './data/companion';
 
 const STORAGE_KEY = 'ricecup_home_v6';
+const NEUTRAL_USER_TOKEN = 'cariño';
 
 const INTRO_SCENES = [
   {
     image: '/wife/worried.webp',
     tag: 'Prólogo · 1/3',
     title: 'Empezar desde cero',
-    text: 'El dinero apenas alcanza y la pieza se enfría por las noches. No tienes influencias ni suerte de sobra, pero entiendes cómo piensan las máquinas… y tienes a la persona más noble del mundo a tu lado.',
+    text: 'El dinero apenas alcanza y la pieza se enfría por las noches. No tienes influencias ni suerte de sobra, pero entiendes cómo piensan las máquinas… y tienes a alguien que camina a tu lado.',
   },
   {
     image: '/wife/happy.webp',
     tag: 'Prólogo · 2/3',
     title: 'Una promesa simple',
-    text: 'Cada lección que domines te dará sustento para el alquiler, la comida y su tranquilidad. No se trata de acumular puntos: se trata de construir un hogar donde ella pueda dormir sin miedo.',
+    text: 'Cada lección que domines te dará sustento para el alquiler, la comida y su tranquilidad. No se trata de acumular puntos: se trata de construir un hogar donde pueda dormir sin miedo.',
   },
   {
     image: '/wife/shy.webp',
     tag: 'Prólogo · 3/3',
     title: 'Antes de empezar',
-    text: '“Prometo cuidarte mientras estudias, y celebrar cada pequeño paso contigo. ¿Cómo quieres que te llame?”',
-    isForm: true,
+    text: '“Prometo cuidarte mientras estudias, y celebrar cada pequeño paso contigo. No hacen falta nombres: este refugio es nuestro.”',
   },
 ];
 
@@ -173,11 +173,9 @@ export default function App() {
   const [copiedPromptId, setCopiedPromptId] = useState(null);
   const fileInputRef = useRef(null);
 
-  // Reacción temporal al usar/comprar un objeto
   const [tempReaction, setTempReaction] = useState(null);
   const reactionTimerRef = useRef(null);
 
-  // Motor de Lección
   const [activeLesson, setActiveLesson] = useState(null);
   const [lessonPhase, setLessonPhase] = useState('learn');
   const [slideIdx, setSlideIdx] = useState(0);
@@ -192,7 +190,6 @@ export default function App() {
   const [lastWasCorrect, setLastWasCorrect] = useState(false);
   const [lastLoot, setLastLoot] = useState(null);
 
-  // Daily stimulus
   const [stimulusIdx, setStimulusIdx] = useState(0);
   const [showAnswer, setShowAnswer] = useState(false);
 
@@ -210,10 +207,11 @@ export default function App() {
     };
   }, []);
 
+  const companionLabel = data.wifeName?.trim() || 'Esposa';
   const completedLessons = data.completedLessons || [];
   const mentorState = data.mentor || createInitialMentorState();
   const mentorFeedback = getMentorFeedback(mentorState, completedLessons.length);
-  const baseWifeMood = getWifeMood(data.home, data.userName || 'amor', completedLessons.length, tapCount);
+  const baseWifeMood = getWifeMood(data.home, NEUTRAL_USER_TOKEN, completedLessons.length, tapCount);
   const activeMood = tempReaction || baseWifeMood;
 
   useEffect(() => {
@@ -247,7 +245,7 @@ export default function App() {
     const seed = Math.floor(Math.random() * 100);
     const variant = pickVariant(
       { ...cfg, lines: item.reactionLines || cfg.lines },
-      data.userName || 'amor',
+      NEUTRAL_USER_TOKEN,
       completedLessons.length,
       seed
     );
@@ -281,12 +279,11 @@ export default function App() {
 
       const nextRentDays = item.resetsRent ? 7 : prev.home.rentDueDays ?? 7;
 
-      const name = prev.wifeName || 'Ella';
       const eventMsg = item.resetsRent
-        ? `Pagaste ${item.name}. Alquiler cubierto por 7 días. ${name} respiró aliviada.`
+        ? `Pagaste ${item.name}. Alquiler cubierto por 7 días. Respiró aliviada.`
         : item.id === 'medicina'
-        ? `Le diste ${item.name}. ${name} se siente un poco mejor y te tomó la mano.`
-        : `Usaste ${item.name}. ${name} te agradeció en silencio con una sonrisa sincera.`;
+        ? `Le diste ${item.name}. Se siente un poco mejor y te tomó la mano.`
+        : `Usaste ${item.name}. Te agradeció en silencio con una sonrisa sincera.`;
 
       return {
         ...prev,
@@ -440,6 +437,7 @@ export default function App() {
   // --- PRÓLOGO NARRATIVO ---
   if (!data.onboarded) {
     const scene = INTRO_SCENES[introIdx] || INTRO_SCENES[0];
+    const isLastScene = introIdx >= INTRO_SCENES.length - 1;
 
     return (
       <div className="h-dvh overflow-hidden bg-[#EDE6DA] text-[#3E362E] flex items-center justify-center p-0 sm:p-4">
@@ -470,31 +468,6 @@ export default function App() {
                 <h1 className="text-lg font-extrabold text-[#3E362E]">{scene.title}</h1>
                 <p className="text-sm text-[#4D4339] leading-relaxed italic">{scene.text}</p>
               </div>
-
-              {scene.isForm && (
-                <div className="space-y-3 pt-1">
-                  <div className="space-y-1.5">
-                    <label className="text-xs text-[#5A4F44] font-semibold">Tu nombre</label>
-                    <input
-                      value={data.userName}
-                      onChange={(e) => setData((p) => ({ ...p, userName: e.target.value }))}
-                      placeholder="Ej. Felipe"
-                      className="w-full bg-[#FFFCF7] border border-[#DDD3C3] rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#6F8F72]"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-xs text-[#5A4F44] font-semibold">
-                      El nombre de tu esposa
-                    </label>
-                    <input
-                      value={data.wifeName}
-                      onChange={(e) => setData((p) => ({ ...p, wifeName: e.target.value }))}
-                      placeholder="Su nombre..."
-                      className="w-full bg-[#FFFCF7] border border-[#DDD3C3] rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#C97D6E]"
-                    />
-                  </div>
-                </div>
-              )}
             </div>
           </div>
 
@@ -507,7 +480,7 @@ export default function App() {
                 <ChevronLeft size={18} />
               </button>
             )}
-            {!scene.isForm ? (
+            {!isLastScene ? (
               <button
                 onClick={() => setIntroIdx((s) => s + 1)}
                 className="flex-1 py-3 rounded-2xl bg-[#6F8F72] text-[#FFFCF7] font-bold text-sm flex items-center justify-center gap-2 shadow-sm"
@@ -516,9 +489,8 @@ export default function App() {
               </button>
             ) : (
               <button
-                disabled={!data.userName.trim() || !data.wifeName.trim()}
                 onClick={() => setData((p) => ({ ...p, onboarded: true }))}
-                className="flex-1 py-3 rounded-2xl bg-[#C97D6E] disabled:bg-[#DDD3C3] disabled:text-[#8C7F72] text-[#FFFCF7] font-bold text-sm flex items-center justify-center gap-2 shadow-sm"
+                className="flex-1 py-3 rounded-2xl bg-[#C97D6E] text-[#FFFCF7] font-bold text-sm flex items-center justify-center gap-2 shadow-sm"
               >
                 Entrar a nuestro hogar <Heart size={16} />
               </button>
@@ -539,12 +511,11 @@ export default function App() {
   return (
     <div className="h-dvh overflow-hidden bg-[#EDE6DA] text-[#3E362E] flex items-center justify-center p-0 sm:p-4">
       <div className="w-full max-w-md h-full sm:h-[760px] bg-[#F6F1E7] sm:border sm:border-[#DDD3C3] sm:rounded-[2.5rem] flex flex-col overflow-hidden shadow-xl relative">
-        {/* HEADER SUPERIOR (oculto en Hogar para retrato full-bleed) */}
         {tab !== 'home' && (
           <header className="px-3.5 pt-3 pb-2.5 flex items-center justify-between border-b border-[#E6DDD0] bg-[#FFFCF7] shrink-0 gap-2">
             <button onClick={() => setTab('home')} className="text-left min-w-0">
               <div className="font-bold text-sm leading-none truncate text-[#3E362E]">
-                {data.wifeName || 'Hogar'}
+                Hogar
               </div>
               <div className={`text-[10px] font-semibold mt-1 ${activeMood.color}`}>
                 {activeMood.label}
@@ -751,7 +722,6 @@ export default function App() {
             </div>
           )}
 
-          {/* PESTAÑA MENTOR UNIFICADA (MÉTRICAS + PROMPTS SOCRÁTICOS) */}
           {tab === 'mentor' && (
             <div className="space-y-4">
               <div className="p-4 rounded-3xl bg-[#FFFCF7] border border-[#E6DDD0] space-y-3 shadow-sm">
@@ -850,7 +820,6 @@ export default function App() {
             </div>
           )}
 
-          {/* PESTAÑA HOGAR (FULL-BLEED + INTERACTIVA AL TOCAR) */}
           {tab === 'home' && (
             <div className="space-y-4">
               <div
@@ -860,12 +829,12 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handlePortraitTap}
-                    title="Toca para hablar con ella"
+                    title="Toca para hablar"
                     className="relative w-full h-96 bg-[#E5DDD1] block text-left focus:outline-none active:opacity-95 transition"
                   >
                     <img
                       src={activeMood.image}
-                      alt={data.wifeName}
+                      alt={companionLabel}
                       onError={() => setImgError(true)}
                       className="w-full h-full object-cover object-[50%_20%]"
                     />
@@ -877,7 +846,7 @@ export default function App() {
 
                 <div className="p-4 space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-lg font-extrabold text-[#3E362E]">{data.wifeName}</h2>
+                    <h2 className="text-lg font-extrabold text-[#3E362E]">{companionLabel}</h2>
                     <span className={`text-[11px] font-bold ${activeMood.color}`}>
                       {activeMood.label}
                     </span>
@@ -1024,7 +993,6 @@ export default function App() {
           )}
         </main>
 
-        {/* MODAL DE LECCIÓN CÁLIDO */}
         {activeLesson && (
           <div className="absolute inset-0 bg-[#F6F1E7] z-30 flex flex-col p-3.5 overflow-hidden">
             <div className="flex items-center gap-2.5 mb-3 shrink-0">
@@ -1265,7 +1233,7 @@ export default function App() {
                   </div>
                   <h2 className="text-xl font-extrabold text-[#3E362E]">Lección completada</h2>
                   <p className="text-xs text-[#7A6F63] max-w-xs mx-auto">
-                    Llevas algo de sustento a casa para {data.wifeName}.
+                    Llevas algo de sustento a casa.
                   </p>
                   <div className="grid grid-cols-2 gap-2.5 pt-1">
                     <div className="p-3 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0]">
@@ -1303,7 +1271,6 @@ export default function App() {
           </div>
         )}
 
-        {/* BARRA DE NAVEGACIÓN INFERIOR (4 pestañas) */}
         <nav className="bg-[#FFFCF7] border-t border-[#E6DDD0] px-2 py-1.5 grid grid-cols-4 gap-1 shrink-0">
           {[
             { id: 'route', label: 'Ruta', icon: MapIcon },
