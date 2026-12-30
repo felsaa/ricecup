@@ -30,6 +30,7 @@ import {
   Sparkles,
   TrendingDown,
   Package,
+  Receipt,
 } from 'lucide-react';
 
 import {
@@ -49,6 +50,8 @@ import {
   resolveMoodKey,
   buildHomeTelemetry,
   applyDailyDecay,
+  applyHomeItemTransaction,
+  creditFunds,
 } from './data/companion';
 
 const STORAGE_KEY = 'ricecup_home_v6';
@@ -90,6 +93,10 @@ function getTodayStr() {
   return new Date().toISOString().slice(0, 10);
 }
 
+function getNowStamp() {
+  return new Date().toISOString().slice(0, 16).replace('T', ' ');
+}
+
 function createInitialState() {
   return {
     onboarded: false,
@@ -117,6 +124,7 @@ function createInitialState() {
         ropa: 0,
         regalo: 0,
       },
+      ledger: [],
       lastEvent: 'Hoy empezamos juntos. Todo lo que aprendas con las máquinas nos ayudará a salir adelante.',
     },
   };
@@ -184,10 +192,6 @@ function isMultiCorrect(pickedArray, correctArray) {
   return a.every((val, idx) => val === b[idx]);
 }
 
-function clamp(v) {
-  return Math.max(0, Math.min(100, Math.round(v)));
-}
-
 function getItemDeltas(item) {
   const deltas = [];
   if (item.resetsRent) deltas.push({ label: 'Alquiler 7d', cls: 'bg-[#EEF4EE] text-[#4F6E52] border-[#CFE0CF]' });
@@ -202,6 +206,7 @@ export default function App() {
   const [data, setData] = useState(loadState);
   const [tab, setTab] = useState('wife');
   const [homeFilter, setHomeFilter] = useState('all'); // all | urgent | pantry
+  const [financeNotice, setFinanceNotice] = useState('');
   const [introIdx, setIntroIdx] = useState(0);
   const [importMsg, setImportMsg] = useState('');
   const [imgError, setImgError] = useState(false);
@@ -212,6 +217,7 @@ export default function App() {
 
   const [tempReaction, setTempReaction] = useState(null);
   const reactionTimerRef = useRef(null);
+  const noticeTimerRef = useRef(null);
 
   const [typedChars, setTypedChars] = useState(0);
   const [typingDone, setTypingDone] = useState(false);
@@ -251,8 +257,15 @@ export default function App() {
     return () => {
       if (reactionTimerRef.current) clearTimeout(reactionTimerRef.current);
       if (crossfadeTimerRef.current) clearTimeout(crossfadeTimerRef.current);
+      if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
     };
   }, []);
+
+  const showFinanceNotice = (msg) => {
+    setFinanceNotice(msg);
+    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = setTimeout(() => setFinanceNotice(''), 3200);
+  };
 
   const companionLabel = 'Esposa';
   const completedLessons = data.completedLessons || [];
@@ -401,41 +414,45 @@ export default function App() {
   };
 
   const applyItemEffect = (item, usedFromInventory = false) => {
-    setData((prev) => {
-      const s = prev.home.stats;
-      const nextStats = {
-        security: clamp(s.security + (item.effect.security || 0)),
-        affection: clamp(s.affection + (item.effect.affection || 0)),
-        hunger: clamp(s.hunger + (item.effect.hunger || 0)),
-        health: clamp(s.health + (item.effect.health || 0)),
-      };
-      const nextFunds = usedFromInventory ? prev.home.funds : Math.max(0, prev.home.funds - item.cost);
-      const nextInv = { ...prev.home.inventory };
-      if (usedFromInventory) {
-        nextInv[item.id] = Math.max(0, (nextInv[item.id] || 0) - 1);
-      }
+    const stamp = getNowStamp();
+    let txResult = null;
 
-      const nextRentDays = item.resetsRent ? 7 : prev.home.rentDueDays ?? 7;
+    setData((prev) => {
+      const result = applyHomeItemTransaction(prev.home, item, usedFromInventory, stamp);
+      txResult = result;
+      if (!result.ok) return prev;
 
       const eventMsg = item.resetsRent
-        ? `Pagaste ${item.name}. Alquiler cubierto por 7 días. Respiró aliviada.`
+        ? `Pagaste ${item.name} (-$${result.spent}). Alquiler cubierto por 7 días.`
+        : usedFromInventory
+        ? `Usaste ${item.name} de la despensa.`
         : item.id === 'medicina'
-        ? `Le diste ${item.name}. Se siente un poco mejor y te tomó la mano.`
-        : `Usaste ${item.name}. Te agradeció en silencio con una sonrisa sincera.`;
+        ? `Compraste y diste ${item.name} (-$${result.spent}).`
+        : `Compraste y aplicaste ${item.name} (-$${result.spent}).`;
 
       return {
         ...prev,
         home: {
-          ...prev.home,
-          funds: nextFunds,
-          rentDueDays: nextRentDays,
-          stats: nextStats,
-          inventory: nextInv,
+          ...result.home,
           lastEvent: eventMsg,
         },
       };
     });
 
+    if (!txResult || !txResult.ok) {
+      if (txResult?.reason === 'insufficient_funds') {
+        showFinanceNotice(`Fondos insuficientes: te faltan $${txResult.missing} para ${item.name}.`);
+      } else if (txResult?.reason === 'empty_inventory') {
+        showFinanceNotice(`No quedan unidades de ${item.name} en la despensa.`);
+      }
+      return;
+    }
+
+    showFinanceNotice(
+      usedFromInventory
+        ? `Usaste ${item.name} (despensa actualizada).`
+        : `Compraste ${item.name} (-$${txResult.spent} · saldo $${txResult.home.funds}).`
+    );
     triggerReaction(item);
   };
 
@@ -493,25 +510,33 @@ export default function App() {
         setLastLoot({ cash: cashEarned, item: droppedItem });
 
         if (!completedLessons.includes(activeLesson.id)) {
-          setData((prev) => ({
-            ...prev,
-            xp: prev.xp + activeLesson.xp,
-            completedLessons: [...prev.completedLessons, activeLesson.id],
-            mentor: computeUpdatedMentor(prev.mentor, {
-              type: 'lesson_complete',
-              accuracy: lessonAccuracy,
-              retriedCount: resolvedRetry,
-            }),
-            home: {
-              ...prev.home,
-              funds: prev.home.funds + cashEarned,
-              inventory: {
-                ...prev.home.inventory,
-                [droppedId]: (prev.home.inventory[droppedId] || 0) + 1,
+          const stamp = getNowStamp();
+          setData((prev) => {
+            const creditedHome = creditFunds(
+              prev.home,
+              cashEarned,
+              `Lección: ${activeLesson.title}`,
+              stamp
+            );
+            return {
+              ...prev,
+              xp: prev.xp + activeLesson.xp,
+              completedLessons: [...prev.completedLessons, activeLesson.id],
+              mentor: computeUpdatedMentor(prev.mentor, {
+                type: 'lesson_complete',
+                accuracy: lessonAccuracy,
+                retriedCount: resolvedRetry,
+              }),
+              home: {
+                ...creditedHome,
+                inventory: {
+                  ...creditedHome.inventory,
+                  [droppedId]: (creditedHome.inventory[droppedId] || 0) + 1,
+                },
+                lastEvent: `Ganaste $${cashEarned} y conseguiste "${droppedItem.name}" para la casa.`,
               },
-              lastEvent: `Ganaste $${cashEarned} y conseguiste "${droppedItem.name}" para la casa.`,
-            },
-          }));
+            };
+          });
         }
         setLessonPhase('summary');
       } else {
@@ -562,6 +587,7 @@ export default function App() {
             userName: '',
             wifeName: '',
             mentor: { ...createInitialMentorState(), ...(parsed.mentor || {}) },
+            home: applyDailyDecay(parsed.home, getTodayStr()),
           });
           setImportMsg('Respaldo cargado.');
         } else {
@@ -649,14 +675,14 @@ export default function App() {
 
   const hudChips = isWifeTab
     ? [
-        { icon: Wallet, value: `$${data.home.funds}`, cls: 'bg-[#2A241F]/65 text-[#EAD09F] border-white/15' },
+        { icon: Wallet, value: `$${homeTelemetry.funds}`, cls: 'bg-[#2A241F]/65 text-[#EAD09F] border-white/15' },
         { icon: Shield, value: `${stats.security}%`, cls: 'bg-[#2A241F]/65 text-[#B4D1B6] border-white/15' },
         { icon: Heart, value: `${stats.affection}%`, cls: 'bg-[#2A241F]/65 text-[#EAB2A6] border-white/15' },
         { icon: Utensils, value: `${stats.hunger}%`, cls: 'bg-[#2A241F]/65 text-[#E6C28E] border-white/15' },
         { icon: Activity, value: `${stats.health}%`, cls: 'bg-[#2A241F]/65 text-[#A7C8B7] border-white/15' },
       ]
     : [
-        { icon: Wallet, value: `$${data.home.funds}`, cls: 'bg-[#FFFCF7]/90 text-[#9A6B2F] border-[#EAD8BE]' },
+        { icon: Wallet, value: `$${homeTelemetry.funds}`, cls: 'bg-[#FFFCF7]/90 text-[#9A6B2F] border-[#EAD8BE]' },
         { icon: Shield, value: `${stats.security}%`, cls: 'bg-[#EEF4EE]/90 text-[#4F6E52] border-[#CFE0CF]' },
         { icon: Heart, value: `${stats.affection}%`, cls: 'bg-[#FBF0EE]/90 text-[#B36255] border-[#EED2CD]' },
         { icon: Utensils, value: `${stats.hunger}%`, cls: 'bg-[#FAF2E6]/90 text-[#9A6B2F] border-[#EAD8BE]' },
@@ -861,6 +887,12 @@ export default function App() {
 
             {isHomeTab && (
               <div className="space-y-4">
+                {financeNotice && (
+                  <div className="px-3 py-2 rounded-2xl bg-[#EFE8DB] border border-[#DDD3C3] text-[11px] font-semibold text-[#3E362E]">
+                    {financeNotice}
+                  </div>
+                )}
+
                 <section className={`p-3.5 rounded-3xl border space-y-3 shadow-sm ${rentToneClass}`}>
                   <div className="flex items-start justify-between gap-2">
                     <div className="space-y-0.5">
@@ -895,21 +927,19 @@ export default function App() {
                       </div>
                     </div>
                     <div className="p-2 rounded-2xl bg-[#FFFCF7]/75 border border-black/5">
-                      <div className="text-[10px] text-[#7A6F63]">Alquiler</div>
+                      <div className="text-[10px] text-[#7A6F63]">Reserva alquiler</div>
                       <div
                         className={`text-xs font-black font-mono ${
                           homeTelemetry.rentDeficit === 0 ? 'text-[#4F6E52]' : 'text-[#8F4343]'
                         }`}
                       >
-                        {homeTelemetry.rentDeficit === 0
-                          ? 'Cubierto'
-                          : `-$${homeTelemetry.rentDeficit}`}
+                        ${homeTelemetry.rentReserve}/${homeTelemetry.rentCost}
                       </div>
                     </div>
                     <div className="p-2 rounded-2xl bg-[#FFFCF7]/75 border border-black/5">
-                      <div className="text-[10px] text-[#7A6F63]">Despensa</div>
+                      <div className="text-[10px] text-[#7A6F63]">Caja libre</div>
                       <div className="text-xs font-black text-[#3E362E] font-mono">
-                        {homeTelemetry.inventoryCount} ítems
+                        ${homeTelemetry.freeCash}
                       </div>
                     </div>
                   </div>
@@ -1029,8 +1059,8 @@ export default function App() {
                   ) : (
                     filteredHomeItems.map((item) => {
                       const owned = data.home.inventory[item.id] || 0;
-                      const canAfford = data.home.funds >= item.cost;
-                      const missing = Math.max(0, item.cost - data.home.funds);
+                      const canAfford = homeTelemetry.funds >= item.cost;
+                      const missing = Math.max(0, item.cost - homeTelemetry.funds);
                       const deltas = getItemDeltas(item);
 
                       return (
@@ -1092,6 +1122,59 @@ export default function App() {
                         </div>
                       );
                     })
+                  )}
+                </section>
+
+                <section className="space-y-2">
+                  <div className="flex items-center justify-between px-1">
+                    <h2 className="text-xs font-bold text-[#3E362E] flex items-center gap-1.5">
+                      <Receipt size={13} /> Libro de movimientos
+                    </h2>
+                    <span className="text-[10px] font-mono text-[#7A6F63]">
+                      +${homeTelemetry.totalIncome} / -${homeTelemetry.totalExpense}
+                    </span>
+                  </div>
+
+                  {homeTelemetry.ledger.length === 0 ? (
+                    <div className="p-3 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] text-[11px] text-[#7A6F63]">
+                      Sin movimientos registrados aún. Completa una lección o compra un ítem.
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] divide-y divide-[#EDE6DA] overflow-hidden">
+                      {homeTelemetry.ledger.slice(0, 6).map((entry) => (
+                        <div
+                          key={entry.id}
+                          className="px-3 py-2 flex items-center justify-between gap-2 text-[11px]"
+                        >
+                          <div className="min-w-0">
+                            <div className="font-semibold text-[#3E362E] truncate">
+                              {entry.label}
+                            </div>
+                            <div className="text-[10px] text-[#7A6F63] font-mono">{entry.at}</div>
+                          </div>
+                          <div className="text-right shrink-0 font-mono">
+                            <div
+                              className={`font-bold ${
+                                entry.type === 'income'
+                                  ? 'text-[#4F6E52]'
+                                  : entry.type === 'expense'
+                                  ? 'text-[#8F4343]'
+                                  : 'text-[#6B6054]'
+                              }`}
+                            >
+                              {entry.type === 'income'
+                                ? `+$${entry.amount}`
+                                : entry.type === 'expense'
+                                ? `-$${entry.amount}`
+                                : 'stock'}
+                            </div>
+                            <div className="text-[10px] text-[#7A6F63]">
+                              saldo ${entry.balanceAfter}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   )}
                 </section>
 
@@ -1284,15 +1367,18 @@ export default function App() {
                       <button
                         onClick={() => {
                           if (!data.completedStimuli.includes(currentStimulus.id)) {
+                            const stamp = getNowStamp();
                             setData((p) => ({
                               ...p,
                               xp: p.xp + currentStimulus.xp,
                               completedStimuli: [...p.completedStimuli, currentStimulus.id],
                               mentor: computeUpdatedMentor(p.mentor, { type: 'stimulus_mastered' }),
-                              home: {
-                                ...p.home,
-                                funds: p.home.funds + 10,
-                              },
+                              home: creditFunds(
+                                p.home,
+                                10,
+                                `Repaso: ${currentStimulus.id}`,
+                                stamp
+                              ),
                             }));
                           }
                           setShowAnswer(false);
