@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Flame,
   Map as MapIcon,
@@ -42,14 +42,15 @@ import {
   HOME_ITEMS,
   WIFE_STATES,
   EXPRESSION_IMAGES,
-  getWifeMood,
+  getLinesForMood,
   pickVariant,
   applyDailyDecay,
 } from './data/companion';
 
 const STORAGE_KEY = 'ricecup_home_v6';
 const NEUTRAL_USER_TOKEN = 'cariño';
-const AMBIENT_ROTATE_MS = 3 * 60 * 1000; // 3 minutos
+const TYPEWRITER_MS = 34; // velocidad de escritura por carácter
+const HOLD_AFTER_TYPING_MS = 15000; // espera mínima tras terminar de escribirse
 const WIFE_FALLBACK_IMAGE = '/wife/happy.webp';
 
 const INTRO_SCENES = [
@@ -175,6 +176,19 @@ function clamp(v) {
   return Math.max(0, Math.min(100, Math.round(v)));
 }
 
+function resolveMoodKey(home, completedCount) {
+  const stats = home?.stats || { security: 60, affection: 75, hunger: 70, health: 90 };
+  const rentDueDays = typeof home?.rentDueDays === 'number' ? home.rentDueDays : 7;
+
+  if (stats.health < 45) return 'sick';
+  if (stats.hunger < 35) return 'hungry';
+  if (rentDueDays <= 2 || stats.security < 35) return 'worried';
+  if (stats.affection >= 88 && stats.security >= 70) return 'love';
+  if (completedCount > 0 && completedCount % 4 === 0) return 'relieved';
+  if (stats.affection < 55) return 'sad';
+  return 'safe';
+}
+
 export default function App() {
   const [data, setData] = useState(loadState);
   const [tab, setTab] = useState('wife');
@@ -182,13 +196,15 @@ export default function App() {
   const [importMsg, setImportMsg] = useState('');
   const [imgError, setImgError] = useState(false);
   const [fallbackUsed, setFallbackUsed] = useState(false);
-  const [tapCount, setTapCount] = useState(0);
   const [ambientTick, setAmbientTick] = useState(0);
   const [copiedPromptId, setCopiedPromptId] = useState(null);
   const fileInputRef = useRef(null);
 
   const [tempReaction, setTempReaction] = useState(null);
   const reactionTimerRef = useRef(null);
+
+  const [typedChars, setTypedChars] = useState(0);
+  const [typingDone, setTypingDone] = useState(false);
 
   const [activeLesson, setActiveLesson] = useState(null);
   const [lessonPhase, setLessonPhase] = useState('learn');
@@ -221,27 +237,81 @@ export default function App() {
     };
   }, []);
 
-  // Rotación periódica en modo espera, pausada fuera de la pestaña Esposa o durante lecciones
-  useEffect(() => {
-    if (tab !== 'wife' || activeLesson) return undefined;
-    const timer = setInterval(() => {
-      setAmbientTick((t) => t + 1);
-    }, AMBIENT_ROTATE_MS);
-    return () => clearInterval(timer);
-  }, [tab, activeLesson]);
-
   const companionLabel = 'Esposa';
   const completedLessons = data.completedLessons || [];
   const mentorState = data.mentor || createInitialMentorState();
   const mentorFeedback = getMentorFeedback(mentorState, completedLessons.length);
-  const variantSeed = tapCount + ambientTick;
-  const baseWifeMood = getWifeMood(data.home, NEUTRAL_USER_TOKEN, completedLessons.length, variantSeed);
+
+  const moodKey = resolveMoodKey(data.home, completedLessons.length);
+  const moodCfg = WIFE_STATES[moodKey] || WIFE_STATES.safe;
+
+  const moodPool = useMemo(() => {
+    const combined = getLinesForMood(moodKey, moodCfg.lines || []);
+    return combined.length > 0
+      ? combined
+      : [{ text: 'Estoy contigo, {user}.', expression: 'tender_devoted' }];
+  }, [moodKey, moodCfg]);
+
+  const baseWifeMood = useMemo(() => {
+    const idx = Math.abs(ambientTick) % moodPool.length;
+    const variant = pickVariant(moodCfg, NEUTRAL_USER_TOKEN, idx, moodPool, moodKey);
+    return {
+      key: moodKey,
+      ...moodCfg,
+      expression: variant.expression,
+      image: variant.image,
+      line: variant.line,
+    };
+  }, [moodKey, moodCfg, moodPool, ambientTick]);
+
   const activeMood = tempReaction || baseWifeMood;
+  const fullLine = activeMood.line || '';
+
+  // Escritura progresiva carácter a carácter
+  useEffect(() => {
+    setTypedChars(0);
+    setTypingDone(false);
+
+    if (!fullLine) {
+      setTypingDone(true);
+      return undefined;
+    }
+
+    const interval = setInterval(() => {
+      setTypedChars((prev) => {
+        if (prev + 1 >= fullLine.length) {
+          clearInterval(interval);
+          setTypingDone(true);
+          return fullLine.length;
+        }
+        return prev + 1;
+      });
+    }, TYPEWRITER_MS);
+
+    return () => clearInterval(interval);
+  }, [fullLine, activeMood.expression]);
+
+  // Espera mínima de 15 s tras terminar de escribirse antes de rotar al siguiente mensaje
+  useEffect(() => {
+    if (tab !== 'wife' || activeLesson || tempReaction || !typingDone) {
+      return undefined;
+    }
+
+    const timer = setTimeout(() => {
+      setAmbientTick((t) => t + 1);
+    }, HOLD_AFTER_TYPING_MS);
+
+    return () => clearTimeout(timer);
+  }, [tab, activeLesson, tempReaction, typingDone]);
+
+  const portraitSrc = fallbackUsed
+    ? WIFE_FALLBACK_IMAGE
+    : EXPRESSION_IMAGES[activeMood.expression] || activeMood.image || WIFE_FALLBACK_IMAGE;
 
   useEffect(() => {
     setImgError(false);
     setFallbackUsed(false);
-  }, [activeMood.image]);
+  }, [portraitSrc]);
 
   const allLessonIds = UNITS.flatMap((u) => u.lessons.map((l) => l.id));
   const totalLessons = allLessonIds.length;
@@ -259,27 +329,21 @@ export default function App() {
     return completedLessons.includes(allLessonIds[idx - 1]);
   };
 
-  const handlePortraitTap = () => {
-    if (reactionTimerRef.current) clearTimeout(reactionTimerRef.current);
-    setTempReaction(null);
-    setTapCount((c) => c + 1);
-  };
-
   const triggerReaction = (item) => {
     if (reactionTimerRef.current) clearTimeout(reactionTimerRef.current);
-    const moodKey = item.reactionMood || 'shy';
-    const cfg = WIFE_STATES[moodKey] || WIFE_STATES.safe;
+    const reactionMoodKey = item.reactionMood || 'shy';
+    const cfg = WIFE_STATES[reactionMoodKey] || WIFE_STATES.safe;
     const seed = Math.floor(Math.random() * 100) + completedLessons.length;
     const variant = pickVariant(
       cfg,
       NEUTRAL_USER_TOKEN,
       seed,
       item.reactionLines || [],
-      moodKey
+      reactionMoodKey
     );
 
     setTempReaction({
-      key: moodKey,
+      key: reactionMoodKey,
       ...cfg,
       expression: variant.expression,
       image: variant.image,
@@ -288,7 +352,7 @@ export default function App() {
 
     reactionTimerRef.current = setTimeout(() => {
       setTempReaction(null);
-    }, 4500);
+    }, HOLD_AFTER_TYPING_MS + 4000);
   };
 
   const applyItemEffect = (item, usedFromInventory = false) => {
@@ -554,12 +618,10 @@ export default function App() {
         { icon: Activity, value: `${stats.health}%`, cls: 'bg-[#EDF3EF]/90 text-[#466855] border-[#C6D8CE]' },
       ];
 
-  const portraitSrc = fallbackUsed
-    ? WIFE_FALLBACK_IMAGE
-    : EXPRESSION_IMAGES[activeMood.expression] || activeMood.image || WIFE_FALLBACK_IMAGE;
-
   const breathDuration =
     activeMood.key === 'sick' || activeMood.key === 'sleepy' ? '8.5s' : '6.2s';
+
+  const visibleLine = fullLine.slice(0, typedChars);
 
   return (
     <div className="h-dvh overflow-hidden bg-[#EDE6DA] text-[#3E362E] flex items-center justify-center p-0 sm:p-4">
@@ -619,27 +681,20 @@ export default function App() {
             {isWifeTab && (
               <div className="relative w-full h-full bg-[#2A241F] select-none overflow-hidden">
                 {!imgError ? (
-                  <button
-                    type="button"
-                    onClick={handlePortraitTap}
-                    title="Toca para conversar"
-                    className="absolute inset-0 w-full h-full block focus:outline-none active:opacity-95 transition"
-                  >
-                    <img
-                      key={portraitSrc}
-                      src={portraitSrc}
-                      alt={companionLabel}
-                      style={{ '--breath-dur': breathDuration }}
-                      onError={() => {
-                        if (!fallbackUsed && portraitSrc !== WIFE_FALLBACK_IMAGE) {
-                          setFallbackUsed(true);
-                        } else {
-                          setImgError(true);
-                        }
-                      }}
-                      className="wife-ambient w-full h-full object-cover object-[50%_18%]"
-                    />
-                  </button>
+                  <img
+                    key={portraitSrc}
+                    src={portraitSrc}
+                    alt={companionLabel}
+                    style={{ '--breath-dur': breathDuration }}
+                    onError={() => {
+                      if (!fallbackUsed && portraitSrc !== WIFE_FALLBACK_IMAGE) {
+                        setFallbackUsed(true);
+                      } else {
+                        setImgError(true);
+                      }
+                    }}
+                    className="wife-ambient absolute inset-0 w-full h-full object-cover object-[50%_18%]"
+                  />
                 ) : (
                   <div className="absolute inset-0 flex flex-col items-center justify-center text-[#E6DDD0]/70 gap-2 p-6 text-center">
                     <Sparkles size={28} />
@@ -676,13 +731,11 @@ export default function App() {
 
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 h-52 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
 
-                <div
-                  onClick={handlePortraitTap}
-                  className="absolute inset-x-3.5 bottom-16 z-10 cursor-pointer"
-                >
-                  <div className="p-3.5 rounded-2xl bg-[#2A241F]/60 backdrop-blur-md border border-white/15 text-[#F6F1E7] shadow-lg">
+                <div className="absolute inset-x-3.5 bottom-16 z-10 pointer-events-none">
+                  <div className="p-3.5 rounded-2xl bg-[#2A241F]/60 backdrop-blur-md border border-white/15 text-[#F6F1E7] shadow-lg min-h-[4.25rem]">
                     <p className="text-[13px] leading-relaxed italic text-[#F6F1E7]">
-                      {activeMood.line}
+                      {visibleLine}
+                      {!typingDone && <span className="opacity-70">▍</span>}
                     </p>
                   </div>
                 </div>
