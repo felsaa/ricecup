@@ -60,6 +60,7 @@ const TYPEWRITER_MS = 34;
 const HOLD_AFTER_TYPING_MS = 15000;
 const CROSSFADE_MS = 650;
 const WIFE_FALLBACK_IMAGE = '/wife/happy.webp';
+const MAX_PENDING_REACTIONS = 6;
 
 const PARAM_META = {
   security: { icon: Shield, barClass: 'bg-[#6F8F72]', badgeClass: 'text-[#4F6E52] bg-[#EEF4EE] border-[#CFE0CF]' },
@@ -202,6 +203,27 @@ function getItemDeltas(item) {
   return deltas;
 }
 
+function buildReactionSnapshot(item, completedCount = 0) {
+  const reactionMoodKey = item.reactionMood || 'shy';
+  const cfg = WIFE_STATES[reactionMoodKey] || WIFE_STATES.safe;
+  const seed = Math.floor(Math.random() * 100) + completedCount;
+  const variant = pickVariant(
+    cfg,
+    NEUTRAL_USER_TOKEN,
+    seed,
+    item.reactionLines || [],
+    reactionMoodKey
+  );
+
+  return {
+    key: reactionMoodKey,
+    ...cfg,
+    expression: variant.expression,
+    image: variant.image,
+    line: variant.line,
+  };
+}
+
 export default function App() {
   const [data, setData] = useState(loadState);
   const [tab, setTab] = useState('wife');
@@ -215,6 +237,7 @@ export default function App() {
   const [copiedPromptId, setCopiedPromptId] = useState(null);
   const fileInputRef = useRef(null);
 
+  const [pendingReactions, setPendingReactions] = useState([]);
   const [tempReaction, setTempReaction] = useState(null);
   const reactionTimerRef = useRef(null);
   const noticeTimerRef = useRef(null);
@@ -264,7 +287,7 @@ export default function App() {
   const showFinanceNotice = (msg) => {
     setFinanceNotice(msg);
     if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
-    noticeTimerRef.current = setTimeout(() => setFinanceNotice(''), 3200);
+    noticeTimerRef.current = setTimeout(() => setFinanceNotice(''), 3400);
   };
 
   const companionLabel = 'Esposa';
@@ -359,8 +382,26 @@ export default function App() {
     return () => clearInterval(interval);
   }, [fullLine, activeMood.expression]);
 
+  // Consume next queued reaction only when the user actually visits the Wife tab.
   useEffect(() => {
-    if (tab !== 'wife' || activeLesson || tempReaction || !typingDone) {
+    if (tab !== 'wife' || activeLesson || pendingReactions.length === 0) {
+      return undefined;
+    }
+
+    const [nextReaction, ...rest] = pendingReactions;
+    setPendingReactions(rest);
+    setTempReaction(nextReaction);
+
+    if (reactionTimerRef.current) clearTimeout(reactionTimerRef.current);
+    reactionTimerRef.current = setTimeout(() => {
+      setTempReaction(null);
+    }, HOLD_AFTER_TYPING_MS + 4500);
+
+    return undefined;
+  }, [tab, activeLesson, pendingReactions]);
+
+  useEffect(() => {
+    if (tab !== 'wife' || activeLesson || tempReaction || pendingReactions.length > 0 || !typingDone) {
       return undefined;
     }
 
@@ -369,7 +410,7 @@ export default function App() {
     }, HOLD_AFTER_TYPING_MS);
 
     return () => clearTimeout(timer);
-  }, [tab, activeLesson, tempReaction, typingDone]);
+  }, [tab, activeLesson, tempReaction, pendingReactions.length, typingDone]);
 
   const allLessonIds = UNITS.flatMap((u) => u.lessons.map((l) => l.id));
   const totalLessons = allLessonIds.length;
@@ -387,73 +428,59 @@ export default function App() {
     return completedLessons.includes(allLessonIds[idx - 1]);
   };
 
-  const triggerReaction = (item) => {
-    if (reactionTimerRef.current) clearTimeout(reactionTimerRef.current);
-    const reactionMoodKey = item.reactionMood || 'shy';
-    const cfg = WIFE_STATES[reactionMoodKey] || WIFE_STATES.safe;
-    const seed = Math.floor(Math.random() * 100) + completedLessons.length;
-    const variant = pickVariant(
-      cfg,
-      NEUTRAL_USER_TOKEN,
-      seed,
-      item.reactionLines || [],
-      reactionMoodKey
-    );
+  const enqueueReaction = (item) => {
+    const snapshot = buildReactionSnapshot(item, completedLessons.length);
+    if (tab === 'wife' && !activeLesson) {
+      setTempReaction(snapshot);
+      if (reactionTimerRef.current) clearTimeout(reactionTimerRef.current);
+      reactionTimerRef.current = setTimeout(() => {
+        setTempReaction(null);
+      }, HOLD_AFTER_TYPING_MS + 4500);
+      return;
+    }
 
-    setTempReaction({
-      key: reactionMoodKey,
-      ...cfg,
-      expression: variant.expression,
-      image: variant.image,
-      line: variant.line,
-    });
-
-    reactionTimerRef.current = setTimeout(() => {
-      setTempReaction(null);
-    }, HOLD_AFTER_TYPING_MS + 4000);
+    setPendingReactions((prev) => [...prev, snapshot].slice(-MAX_PENDING_REACTIONS));
   };
 
   const applyItemEffect = (item, usedFromInventory = false) => {
     const stamp = getNowStamp();
-    let txResult = null;
+    const preview = applyHomeItemTransaction(data.home, item, usedFromInventory, stamp);
 
-    setData((prev) => {
-      const result = applyHomeItemTransaction(prev.home, item, usedFromInventory, stamp);
-      txResult = result;
-      if (!result.ok) return prev;
-
-      const eventMsg = item.resetsRent
-        ? `Pagaste ${item.name} (-$${result.spent}). Alquiler cubierto por 7 días.`
-        : usedFromInventory
-        ? `Usaste ${item.name} de la despensa.`
-        : item.id === 'medicina'
-        ? `Compraste y diste ${item.name} (-$${result.spent}).`
-        : `Compraste y aplicaste ${item.name} (-$${result.spent}).`;
-
-      return {
-        ...prev,
-        home: {
-          ...result.home,
-          lastEvent: eventMsg,
-        },
-      };
-    });
-
-    if (!txResult || !txResult.ok) {
-      if (txResult?.reason === 'insufficient_funds') {
-        showFinanceNotice(`Fondos insuficientes: te faltan $${txResult.missing} para ${item.name}.`);
-      } else if (txResult?.reason === 'empty_inventory') {
+    if (!preview.ok) {
+      if (preview.reason === 'insufficient_funds') {
+        showFinanceNotice(`Fondos insuficientes: te faltan $${preview.missing} para ${item.name}.`);
+      } else if (preview.reason === 'empty_inventory') {
         showFinanceNotice(`No quedan unidades de ${item.name} en la despensa.`);
       }
       return;
     }
 
+    const eventMsg = item.resetsRent
+      ? `Pagaste ${item.name} (-$${preview.spent}). Alquiler cubierto por 7 días.`
+      : usedFromInventory
+      ? `Usaste ${item.name} de la despensa.`
+      : item.id === 'medicina'
+      ? `Compraste y diste ${item.name} (-$${preview.spent}).`
+      : `Compraste y aplicaste ${item.name} (-$${preview.spent}).`;
+
+    setData((prev) => {
+      const next = applyHomeItemTransaction(prev.home, item, usedFromInventory, stamp);
+      if (!next.ok) return prev;
+      return {
+        ...prev,
+        home: {
+          ...next.home,
+          lastEvent: eventMsg,
+        },
+      };
+    });
+
     showFinanceNotice(
       usedFromInventory
-        ? `Usaste ${item.name} (despensa actualizada).`
-        : `Compraste ${item.name} (-$${txResult.spent} · saldo $${txResult.home.funds}).`
+        ? `Usaste ${item.name} · Esposa tiene una reacción pendiente.`
+        : `Compraste ${item.name} (-$${preview.spent}) · Esposa tiene una reacción pendiente.`
     );
-    triggerReaction(item);
+    enqueueReaction(item);
   };
 
   const startLesson = (lesson) => {
@@ -1789,6 +1816,7 @@ export default function App() {
           ].map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
+            const showBadge = item.id === 'wife' && pendingReactions.length > 0 && !active;
             const tabClass = isWifeTab
               ? active
                 ? 'text-[#B5D1B6] drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]'
@@ -1801,9 +1829,19 @@ export default function App() {
               <button
                 key={item.id}
                 onClick={() => setTab(item.id)}
-                className={`flex flex-col items-center gap-0.5 py-1 rounded-xl transition ${tabClass}`}
+                className={`relative flex flex-col items-center gap-0.5 py-1 rounded-xl transition ${tabClass}`}
               >
-                <Icon size={17} />
+                <span className="relative inline-flex">
+                  <Icon size={17} />
+                  {showBadge && (
+                    <span
+                      className="absolute -top-1 -right-2 min-w-[14px] h-[14px] px-1 rounded-full bg-[#C97D6E] text-[#FFFCF7] text-[9px] font-black leading-[14px] text-center shadow-sm animate-pulse"
+                      aria-label={`${pendingReactions.length} reacciones pendientes`}
+                    >
+                      {pendingReactions.length}
+                    </span>
+                  )}
+                </span>
                 <span className="text-[10px] font-semibold">{item.label}</span>
               </button>
             );
