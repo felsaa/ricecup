@@ -243,6 +243,7 @@ export default function App() {
 
   const rentDueDays = typeof data.home.rentDueDays === 'number' ? data.home.rentDueDays : 7;
   const stats = data.home.stats;
+  const isWifeTab = tab === 'wife';
 
   const isLessonUnlocked = (lessonId) => {
     const idx = allLessonIds.indexOf(lessonId);
@@ -527,21 +528,29 @@ export default function App() {
       ? Math.max(0, Math.round(((totalInitialExercises - mistakes) / totalInitialExercises) * 100))
       : 100;
 
-  const hudChips = [
-    { icon: Wallet, value: `$${data.home.funds}`, cls: 'bg-[#FFFCF7]/90 text-[#9A6B2F] border-[#EAD8BE]' },
-    { icon: Shield, value: `${stats.security}%`, cls: 'bg-[#EEF4EE]/90 text-[#4F6E52] border-[#CFE0CF]' },
-    { icon: Heart, value: `${stats.affection}%`, cls: 'bg-[#FBF0EE]/90 text-[#B36255] border-[#EED2CD]' },
-    { icon: Utensils, value: `${stats.hunger}%`, cls: 'bg-[#FAF2E6]/90 text-[#9A6B2F] border-[#EAD8BE]' },
-    { icon: Activity, value: `${stats.health}%`, cls: 'bg-[#EDF3EF]/90 text-[#466855] border-[#C6D8CE]' },
-  ];
+  const hudChips = isWifeTab
+    ? [
+        { icon: Wallet, value: `$${data.home.funds}`, cls: 'bg-[#2A241F]/65 text-[#EAD09F] border-white/15' },
+        { icon: Shield, value: `${stats.security}%`, cls: 'bg-[#2A241F]/65 text-[#B4D1B6] border-white/15' },
+        { icon: Heart, value: `${stats.affection}%`, cls: 'bg-[#2A241F]/65 text-[#EAB2A6] border-white/15' },
+        { icon: Utensils, value: `${stats.hunger}%`, cls: 'bg-[#2A241F]/65 text-[#E6C28E] border-white/15' },
+        { icon: Activity, value: `${stats.health}%`, cls: 'bg-[#2A241F]/65 text-[#A7C8B7] border-white/15' },
+      ]
+    : [
+        { icon: Wallet, value: `$${data.home.funds}`, cls: 'bg-[#FFFCF7]/90 text-[#9A6B2F] border-[#EAD8BE]' },
+        { icon: Shield, value: `${stats.security}%`, cls: 'bg-[#EEF4EE]/90 text-[#4F6E52] border-[#CFE0CF]' },
+        { icon: Heart, value: `${stats.affection}%`, cls: 'bg-[#FBF0EE]/90 text-[#B36255] border-[#EED2CD]' },
+        { icon: Utensils, value: `${stats.hunger}%`, cls: 'bg-[#FAF2E6]/90 text-[#9A6B2F] border-[#EAD8BE]' },
+        { icon: Activity, value: `${stats.health}%`, cls: 'bg-[#EDF3EF]/90 text-[#466855] border-[#C6D8CE]' },
+      ];
 
   const portraitSrc = fallbackUsed ? WIFE_FALLBACK_IMAGE : activeMood.image || WIFE_FALLBACK_IMAGE;
 
   return (
     <div className="h-dvh overflow-hidden bg-[#EDE6DA] text-[#3E362E] flex items-center justify-center p-0 sm:p-4">
-      <div className="w-full max-w-md h-full sm:h-[760px] bg-[#F6F1E7] sm:border sm:border-[#DDD3C3] sm:rounded-[2.5rem] flex flex-col overflow-hidden shadow-xl">
+      <div className="relative w-full max-w-md h-full sm:h-[760px] bg-[#F6F1E7] sm:border sm:border-[#DDD3C3] sm:rounded-[2.5rem] flex flex-col overflow-hidden shadow-xl">
         <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
-          {tab !== 'wife' && (
+          {!isWifeTab && (
             <header className="px-3.5 pt-3 pb-2.5 flex items-center justify-between border-b border-[#E6DDD0] bg-[#FFFCF7] shrink-0 gap-2">
               <button onClick={() => setTab('wife')} className="text-left min-w-0">
                 <div className="font-bold text-sm leading-none truncate text-[#3E362E]">
@@ -570,10 +579,10 @@ export default function App() {
 
           <main
             className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden ${
-              tab === 'wife' ? 'p-0 pb-16 sm:pb-0' : 'px-4 py-3.5 pb-24 sm:pb-6 space-y-5'
+              isWifeTab ? 'p-0' : 'px-4 py-3.5 pb-24 sm:pb-6 space-y-5'
             }`}
           >
-            {tab === 'wife' && (
+            {isWifeTab && (
               <div className="relative w-full h-full bg-[#2A241F] select-none overflow-hidden">
                 {!imgError ? (
                   <button
@@ -606,10 +615,10 @@ export default function App() {
 
                 <div className="absolute top-3 inset-x-3 z-10 flex items-start justify-between gap-2 pointer-events-none">
                   <div className="flex flex-col gap-1">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/45 backdrop-blur-md text-[#FFFCF7] text-xs font-bold border border-white/15 w-fit">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#2A241F]/65 backdrop-blur-md text-[#F6F1E7] text-xs font-bold border border-white/15 w-fit">
                       {companionLabel}
                     </span>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-black/35 backdrop-blur-md text-[#F6F1E7] text-[10px] font-semibold w-fit">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#2A241F]/55 backdrop-blur-md text-[#E6DDD0] text-[10px] font-semibold border border-white/10 w-fit">
                       {activeMood.label}
                     </span>
                   </div>
@@ -629,14 +638,14 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/75 via-black/35 to-transparent" />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-52 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
 
                 <div
                   onClick={handlePortraitTap}
-                  className="absolute inset-x-3.5 bottom-4 z-10 cursor-pointer"
+                  className="absolute inset-x-3.5 bottom-16 z-10 cursor-pointer"
                 >
-                  <div className="p-3.5 rounded-2xl bg-black/50 backdrop-blur-md border border-white/15 text-[#FFFCF7] shadow-lg">
-                    <p className="text-[13px] leading-relaxed italic text-[#FFFCF7]">
+                  <div className="p-3.5 rounded-2xl bg-[#2A241F]/60 backdrop-blur-md border border-white/15 text-[#F6F1E7] shadow-lg">
+                    <p className="text-[13px] leading-relaxed italic text-[#F6F1E7]">
                       {activeMood.line}
                     </p>
                   </div>
@@ -1331,8 +1340,12 @@ export default function App() {
         </div>
 
         <nav
-          className="fixed bottom-0 inset-x-0 sm:static bg-[#FFFCF7] border-t border-[#E6DDD0] px-1.5 pt-1.5 grid grid-cols-5 gap-0.5 shrink-0 z-40"
-          style={{ paddingBottom: 'max(0.375rem, env(safe-area-inset-bottom))' }}
+          className={
+            isWifeTab
+              ? 'fixed sm:absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent px-2 pt-3 grid grid-cols-5 gap-0.5 shrink-0 z-40'
+              : 'fixed bottom-0 inset-x-0 sm:static bg-[#FFFCF7] border-t border-[#E6DDD0] px-1.5 pt-1.5 grid grid-cols-5 gap-0.5 shrink-0 z-40'
+          }
+          style={{ paddingBottom: 'max(0.45rem, env(safe-area-inset-bottom))' }}
         >
           {[
             { id: 'wife', label: 'Esposa', icon: Heart },
@@ -1343,13 +1356,19 @@ export default function App() {
           ].map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
+            const tabClass = isWifeTab
+              ? active
+                ? 'text-[#B5D1B6] drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]'
+                : 'text-[#F6F1E7]/80 hover:text-[#FFFCF7] drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]'
+              : active
+              ? 'text-[#6F8F72]'
+              : 'text-[#9A8E82] hover:text-[#52483E]';
+
             return (
               <button
                 key={item.id}
                 onClick={() => setTab(item.id)}
-                className={`flex flex-col items-center gap-0.5 py-1 rounded-xl transition ${
-                  active ? 'text-[#6F8F72]' : 'text-[#9A8E82] hover:text-[#52483E]'
-                }`}
+                className={`flex flex-col items-center gap-0.5 py-1 rounded-xl transition ${tabClass}`}
               >
                 <Icon size={17} />
                 <span className="text-[10px] font-semibold">{item.label}</span>
