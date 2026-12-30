@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Flame,
   Map as MapIcon,
-  Play,
+  Briefcase,
   XCircle,
   ShieldAlert,
   BookOpen,
@@ -39,7 +39,7 @@ import {
   getMentorFeedback,
   computeUpdatedMentor,
 } from './data/mentor';
-import { DAILY_STIMULI } from './data/dailyStimuli';
+import { JOBS, JOB_DIFFICULTY_META, evaluateJobEligibility } from './data/jobs';
 import { UNITS } from './data/curriculum';
 import {
   HOME_ITEMS,
@@ -106,7 +106,7 @@ function createInitialState() {
     xp: 0,
     streak: 1,
     completedLessons: [],
-    completedStimuli: [],
+    completedJobs: [],
     mentor: createInitialMentorState(),
     home: {
       funds: 30,
@@ -141,6 +141,7 @@ function loadState() {
         ...parsed,
         userName: '',
         wifeName: '',
+        completedJobs: Array.isArray(parsed.completedJobs) ? parsed.completedJobs : [],
         mentor: { ...createInitialMentorState(), ...(parsed.mentor || {}) },
         home: applyDailyDecay(parsed.home, getTodayStr()),
       };
@@ -159,10 +160,10 @@ function normalizeSlides(lesson) {
   return [];
 }
 
-function normalizeExercises(lesson) {
-  if (Array.isArray(lesson.exercises) && lesson.exercises.length > 0) {
-    return lesson.exercises.map((ex, i) => ({
-      id: ex.id || `${lesson.id}-ex-${i}`,
+function normalizeExercises(item) {
+  if (Array.isArray(item.exercises) && item.exercises.length > 0) {
+    return item.exercises.map((ex, i) => ({
+      id: ex.id || `${item.id}-ex-${i}`,
       kind: ex.kind || 'single',
       question: ex.question,
       options: ex.options,
@@ -170,15 +171,15 @@ function normalizeExercises(lesson) {
       explanation: ex.explanation || 'Revisa los fundamentos de la tarjeta teórica para asegurar el concepto.',
     }));
   }
-  if (lesson.quiz) {
+  if (item.quiz) {
     return [
       {
-        id: `${lesson.id}-ex-0`,
+        id: `${item.id}-ex-0`,
         kind: 'single',
-        question: lesson.quiz.question,
-        options: lesson.quiz.options,
-        correct: lesson.quiz.correct,
-        explanation: lesson.quiz.explanation || 'Concepto clave de la lección actual.',
+        question: item.quiz.question,
+        options: item.quiz.options,
+        correct: item.quiz.correct,
+        explanation: item.quiz.explanation || 'Concepto clave de la lección actual.',
       },
     ];
   }
@@ -228,6 +229,7 @@ export default function App() {
   const [data, setData] = useState(loadState);
   const [tab, setTab] = useState('wife');
   const [homeFilter, setHomeFilter] = useState('all'); // all | urgent | pantry
+  const [jobFilter, setJobFilter] = useState('all'); // all | ready | easy | medium | hard
   const [financeNotice, setFinanceNotice] = useState('');
   const [introIdx, setIntroIdx] = useState(0);
   const [importMsg, setImportMsg] = useState('');
@@ -265,9 +267,6 @@ export default function App() {
   const [lastWasCorrect, setLastWasCorrect] = useState(false);
   const [lastLoot, setLastLoot] = useState(null);
 
-  const [stimulusIdx, setStimulusIdx] = useState(0);
-  const [showAnswer, setShowAnswer] = useState(false);
-
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...data, userName: '', wifeName: '' }));
@@ -292,6 +291,7 @@ export default function App() {
 
   const companionLabel = 'Esposa';
   const completedLessons = data.completedLessons || [];
+  const completedJobs = data.completedJobs || [];
   const mentorState = data.mentor || createInitialMentorState();
   const mentorFeedback = getMentorFeedback(mentorState, completedLessons.length);
 
@@ -382,7 +382,6 @@ export default function App() {
     return () => clearInterval(interval);
   }, [fullLine, activeMood.expression]);
 
-  // Consume next queued reaction only when the user actually visits the Wife tab.
   useEffect(() => {
     if (tab !== 'wife' || activeLesson || pendingReactions.length === 0) {
       return undefined;
@@ -486,7 +485,12 @@ export default function App() {
   const startLesson = (lesson) => {
     const slides = normalizeSlides(lesson);
     const exs = normalizeExercises(lesson);
-    setActiveLesson({ ...lesson, _slides: slides });
+    setActiveLesson({
+      ...lesson,
+      mode: 'lesson',
+      payout: lesson.type === 'chest' ? 40 : 25,
+      _slides: slides,
+    });
     setSlideIdx(0);
     setQueue(exs);
     setTotalInitialExercises(exs.length);
@@ -499,6 +503,32 @@ export default function App() {
     setLastWasCorrect(false);
     setLastLoot(null);
     setLessonPhase(slides.length > 0 ? 'learn' : 'quiz');
+  };
+
+  const startJob = (job) => {
+    const exs = normalizeExercises(job);
+    const alreadyDone = completedJobs.includes(job.id);
+    const payout = alreadyDone ? job.repeatPay ?? Math.round(job.pay * 0.4) : job.pay;
+
+    setActiveLesson({
+      ...job,
+      mode: 'job',
+      payout,
+      isRepeat: alreadyDone,
+      _slides: [],
+    });
+    setSlideIdx(0);
+    setQueue(exs);
+    setTotalInitialExercises(exs.length);
+    setAnsweredCount(0);
+    setMistakes(0);
+    setRetriedResolved(0);
+    setPickedSingle(null);
+    setPickedMulti([]);
+    setChecked(false);
+    setLastWasCorrect(false);
+    setLastLoot(null);
+    setLessonPhase('quiz');
   };
 
   const currentExercise = queue[0] || null;
@@ -525,19 +555,54 @@ export default function App() {
       setRetriedResolved(resolvedRetry);
 
       if (rest.length === 0) {
-        const cashEarned = activeLesson.type === 'chest' ? 40 : 25;
-        const dropPool = ['comida', 'comida', 'regalo', 'medicina'];
-        const droppedId = dropPool[Math.floor(Math.random() * dropPool.length)];
-        const droppedItem = HOME_ITEMS.find((it) => it.id === droppedId);
+        const stamp = getNowStamp();
         const lessonAccuracy =
           totalInitialExercises > 0
             ? Math.max(0, Math.round(((totalInitialExercises - mistakes) / totalInitialExercises) * 100))
             : 100;
 
-        setLastLoot({ cash: cashEarned, item: droppedItem });
+        if (activeLesson.mode === 'job') {
+          const payout = activeLesson.payout ?? activeLesson.pay ?? 20;
+          setLastLoot({ cash: payout, item: null, mode: 'job' });
+
+          setData((prev) => {
+            const creditedHome = creditFunds(
+              prev.home,
+              payout,
+              activeLesson.isRepeat
+                ? `Trabajo (re-encargo): ${activeLesson.title}`
+                : `Trabajo: ${activeLesson.title}`,
+              stamp
+            );
+            const nextJobs = prev.completedJobs?.includes(activeLesson.id)
+              ? prev.completedJobs
+              : [...(prev.completedJobs || []), activeLesson.id];
+
+            return {
+              ...prev,
+              xp: prev.xp + Math.round(payout * 1.5),
+              completedJobs: nextJobs,
+              mentor: computeUpdatedMentor(prev.mentor, {
+                type: 'stimulus_mastered',
+              }),
+              home: {
+                ...creditedHome,
+                lastEvent: `Cobro freelance: +$${payout} por "${activeLesson.title}".`,
+              },
+            };
+          });
+          setLessonPhase('summary');
+          return;
+        }
+
+        const cashEarned = activeLesson.type === 'chest' ? 40 : 25;
+        const dropPool = ['comida', 'comida', 'regalo', 'medicina'];
+        const droppedId = dropPool[Math.floor(Math.random() * dropPool.length)];
+        const droppedItem = HOME_ITEMS.find((it) => it.id === droppedId);
+
+        setLastLoot({ cash: cashEarned, item: droppedItem, mode: 'lesson' });
 
         if (!completedLessons.includes(activeLesson.id)) {
-          const stamp = getNowStamp();
           setData((prev) => {
             const creditedHome = creditFunds(
               prev.home,
@@ -613,6 +678,7 @@ export default function App() {
             ...parsed,
             userName: '',
             wifeName: '',
+            completedJobs: Array.isArray(parsed.completedJobs) ? parsed.completedJobs : [],
             mentor: { ...createInitialMentorState(), ...(parsed.mentor || {}) },
             home: applyDailyDecay(parsed.home, getTodayStr()),
           });
@@ -694,7 +760,6 @@ export default function App() {
     );
   }
 
-  const currentStimulus = DAILY_STIMULI[stimulusIdx];
   const accuracy =
     totalInitialExercises > 0
       ? Math.max(0, Math.round(((totalInitialExercises - mistakes) / totalInitialExercises) * 100))
@@ -726,6 +791,20 @@ export default function App() {
         (item.id === 'medicina' && stats.health < 65) ||
         (item.id === 'ropa' && stats.security < 50)
       );
+    }
+    return true;
+  });
+
+  const evaluatedJobs = JOBS.map((job) => ({
+    job,
+    eligibility: evaluateJobEligibility(job, completedLessons),
+    isDone: completedJobs.includes(job.id),
+  }));
+
+  const filteredJobs = evaluatedJobs.filter(({ job, eligibility }) => {
+    if (jobFilter === 'ready') return eligibility.eligible;
+    if (jobFilter === 'easy' || jobFilter === 'medium' || jobFilter === 'hard') {
+      return job.difficulty === jobFilter;
     }
     return true;
   });
@@ -780,7 +859,7 @@ export default function App() {
             <header className="px-3.5 pt-3 pb-2.5 flex items-center justify-between border-b border-[#E6DDD0] bg-[#FFFCF7] shrink-0 gap-2">
               <button onClick={() => setTab('wife')} className="text-left min-w-0">
                 <div className="font-bold text-sm leading-none truncate text-[#3E362E]">
-                  {isHomeTab ? 'Hogar' : companionLabel}
+                  {isHomeTab ? 'Hogar' : tab === 'jobs' ? 'Trabajos' : companionLabel}
                 </div>
                 <div className={`text-[10px] font-semibold mt-1 ${activeMood.color}`}>
                   {activeMood.label}
@@ -1164,7 +1243,7 @@ export default function App() {
 
                   {homeTelemetry.ledger.length === 0 ? (
                     <div className="p-3 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] text-[11px] text-[#7A6F63]">
-                      Sin movimientos registrados aún. Completa una lección o compra un ítem.
+                      Sin movimientos registrados aún. Completa una lección o un trabajo.
                     </div>
                   ) : (
                     <div className="rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0] divide-y divide-[#EDE6DA] overflow-hidden">
@@ -1337,87 +1416,110 @@ export default function App() {
               </>
             )}
 
-            {tab === 'practice' && (
+            {tab === 'jobs' && (
               <div className="space-y-3.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#EEF4EE] text-[#4F6E52] border border-[#CFE0CF]">
-                    {currentStimulus.type}
-                  </span>
+                <div className="flex items-center justify-between gap-2 px-1">
                   <span className="text-xs text-[#7A6F63]">
-                    {stimulusIdx + 1} / {DAILY_STIMULI.length}
+                    {completedJobs.length} / {JOBS.length} encargos cobrados
                   </span>
+                  <div className="flex items-center gap-1 bg-[#EFE8DB] p-0.5 rounded-xl border border-[#DDD3C3] overflow-x-auto">
+                    {[
+                      { id: 'all', label: 'Todos' },
+                      { id: 'ready', label: 'Listos' },
+                      { id: 'easy', label: 'Fácil' },
+                      { id: 'medium', label: 'Med' },
+                      { id: 'hard', label: 'Hard' },
+                    ].map((f) => (
+                      <button
+                        key={f.id}
+                        onClick={() => setJobFilter(f.id)}
+                        className={`px-2 py-1 rounded-lg text-[10px] font-bold transition shrink-0 ${
+                          jobFilter === f.id
+                            ? 'bg-[#FFFCF7] text-[#3E362E] shadow-sm'
+                            : 'text-[#7A6F63]'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
-                <div className="p-4 rounded-3xl bg-[#FFFCF7] border border-[#E6DDD0] space-y-3.5 shadow-sm">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-full bg-[#EFE8DB] border border-[#DDD3C3] flex items-center justify-center text-base">
-                      {MENTOR.emoji}
-                    </div>
-                    <div>
-                      <div className="text-xs font-bold text-[#3E362E]">{MENTOR.title}</div>
-                      <div className="text-[11px] text-[#7A6F63]">{MENTOR.role}</div>
-                    </div>
-                  </div>
+                {filteredJobs.map(({ job, eligibility, isDone }) => {
+                  const diff = JOB_DIFFICULTY_META[job.difficulty] || JOB_DIFFICULTY_META.easy;
+                  const payout = isDone ? job.repeatPay ?? Math.round(job.pay * 0.4) : job.pay;
 
-                  <p className="text-sm font-semibold leading-relaxed text-[#3E362E]">
-                    {currentStimulus.prompt}
-                  </p>
-
-                  <div className="p-2.5 rounded-2xl bg-[#FAF4E8] border border-[#E9DCC3] text-xs text-[#7A6546]">
-                    <span className="font-bold text-[#9A6B2F]">Pista:</span> {currentStimulus.hint}
-                  </div>
-
-                  {showAnswer ? (
-                    <div className="p-3 rounded-2xl bg-[#EEF4EE] border border-[#CFE0CF] text-xs text-[#3C573F] leading-relaxed">
-                      {currentStimulus.answer}
-                    </div>
-                  ) : (
-                    <button
-                      onClick={() => setShowAnswer(true)}
-                      className="w-full py-2.5 rounded-2xl bg-[#EFE8DB] text-[#3E362E] font-semibold text-sm border border-[#DDD3C3]"
+                  return (
+                    <div
+                      key={job.id}
+                      className="p-3.5 rounded-3xl bg-[#FFFCF7] border border-[#E6DDD0] space-y-2.5 shadow-sm"
                     >
-                      Mostrar respuesta
-                    </button>
-                  )}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${diff.badgeClass}`}
+                            >
+                              {diff.label}
+                            </span>
+                            {isDone && (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EFE8DB] text-[#6B6054] border border-[#DDD3C3]">
+                                Entregado
+                              </span>
+                            )}
+                          </div>
+                          <h3 className="text-sm font-extrabold text-[#3E362E] mt-1">
+                            {job.title}
+                          </h3>
+                          <div className="text-[11px] text-[#7A6F63]">Cliente: {job.client}</div>
+                        </div>
 
-                  {showAnswer && (
-                    <div className="grid grid-cols-2 gap-2">
+                        <div className="text-right shrink-0">
+                          <div className="text-sm font-black font-mono text-[#4F6E52]">
+                            +${payout}
+                          </div>
+                          {isDone && (
+                            <div className="text-[10px] text-[#7A6F63] font-mono">re-encargo</div>
+                          )}
+                        </div>
+                      </div>
+
+                      <p className="text-xs text-[#4A4138] leading-relaxed">{job.brief}</p>
+
+                      <div className="space-y-1">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-[#7A6F63]">
+                          Conocimientos requeridos
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          {eligibility.unitStatuses.map((u) => (
+                            <span
+                              key={u.unitId}
+                              className={`text-[10px] font-semibold px-2 py-0.5 rounded-md border ${
+                                u.isMet
+                                  ? 'bg-[#EEF4EE] text-[#4F6E52] border-[#CFE0CF]'
+                                  : 'bg-[#FAF2E6] text-[#9A6B2F] border-[#EAD8BE]'
+                              }`}
+                            >
+                              {u.isMet ? '✓' : '!'} {u.title} ({u.doneCount}/{u.totalCount})
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+
                       <button
-                        onClick={() => {
-                          setShowAnswer(false);
-                          setStimulusIdx((i) => (i + 1) % DAILY_STIMULI.length);
-                        }}
-                        className="py-2.5 rounded-2xl bg-[#F6F1E7] border border-[#DDD3C3] text-[#6B6054] text-xs font-bold"
+                        disabled={!eligibility.eligible}
+                        onClick={() => startJob(job)}
+                        className="w-full py-2.5 rounded-2xl bg-[#6F8F72] disabled:bg-[#E6DDD0] disabled:text-[#9A8E82] text-[#FFFCF7] text-xs font-bold transition"
                       >
-                        Repasar luego
-                      </button>
-                      <button
-                        onClick={() => {
-                          if (!data.completedStimuli.includes(currentStimulus.id)) {
-                            const stamp = getNowStamp();
-                            setData((p) => ({
-                              ...p,
-                              xp: p.xp + currentStimulus.xp,
-                              completedStimuli: [...p.completedStimuli, currentStimulus.id],
-                              mentor: computeUpdatedMentor(p.mentor, { type: 'stimulus_mastered' }),
-                              home: creditFunds(
-                                p.home,
-                                10,
-                                `Repaso: ${currentStimulus.id}`,
-                                stamp
-                              ),
-                            }));
-                          }
-                          setShowAnswer(false);
-                          setStimulusIdx((i) => (i + 1) % DAILY_STIMULI.length);
-                        }}
-                        className="py-2.5 rounded-2xl bg-[#6F8F72] text-[#FFFCF7] text-xs font-bold"
-                      >
-                        Lo dominé (+$10)
+                        {eligibility.eligible
+                          ? isDone
+                            ? `Tomar de nuevo (+$${payout})`
+                            : `Aceptar encargo (+$${payout})`
+                          : `Completa ${eligibility.missingUnits.length} unidad(es) en Ruta`}
                       </button>
                     </div>
-                  )}
-                </div>
+                  );
+                })}
               </div>
             )}
 
@@ -1543,7 +1645,7 @@ export default function App() {
                   />
                 </div>
                 <span className="text-xs font-bold text-[#9A6B2F]">
-                  +${activeLesson.type === 'chest' ? 40 : 25}
+                  +${activeLesson.payout ?? 25}
                 </span>
               </div>
 
@@ -1758,9 +1860,13 @@ export default function App() {
                     <div className="w-16 h-16 mx-auto rounded-3xl bg-[#EEF4EE] border border-[#CFE0CF] flex items-center justify-center text-[#6F8F72]">
                       <Target size={34} />
                     </div>
-                    <h2 className="text-xl font-extrabold text-[#3E362E]">Lección completada</h2>
+                    <h2 className="text-xl font-extrabold text-[#3E362E]">
+                      {lastLoot?.mode === 'job' ? 'Encargo entregado' : 'Lección completada'}
+                    </h2>
                     <p className="text-xs text-[#7A6F63] max-w-xs mx-auto">
-                      Llevas algo de sustento a casa.
+                      {lastLoot?.mode === 'job'
+                        ? 'El pago ya quedó registrado en el libro del hogar.'
+                        : 'Llevas algo de sustento a casa.'}
                     </p>
                     <div className="grid grid-cols-2 gap-2.5 pt-1">
                       <div className="p-3 rounded-2xl bg-[#FFFCF7] border border-[#E6DDD0]">
@@ -1811,7 +1917,7 @@ export default function App() {
             { id: 'wife', label: 'Esposa', icon: Heart },
             { id: 'home', label: 'Hogar', icon: Home },
             { id: 'route', label: 'Ruta', icon: MapIcon },
-            { id: 'practice', label: 'Repaso', icon: Play },
+            { id: 'jobs', label: 'Trabajos', icon: Briefcase },
             { id: 'mentor', label: 'Mentor', icon: Compass },
           ].map((item) => {
             const Icon = item.icon;
