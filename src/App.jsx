@@ -579,7 +579,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handlePortraitTap}
-                    title="Toca para conversar"
+                    title="Toca para cambiar expresión"
                     className="absolute inset-0 w-full h-full block focus:outline-none active:opacity-95 transition"
                   >
                     <img
@@ -626,22 +626,6 @@ export default function App() {
                         </div>
                       );
                     })}
-                  </div>
-                </div>
-
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-60 bg-gradient-to-t from-black/80 via-black/45 to-transparent" />
-
-                <div
-                  onClick={handlePortraitTap}
-                  className="absolute inset-x-3.5 bottom-4 z-10 cursor-pointer space-y-2"
-                >
-                  <div className="p-3.5 rounded-2xl bg-black/50 backdrop-blur-md border border-white/15 text-[#FFFCF7] shadow-lg space-y-1.5">
-                    <p className="text-[13px] leading-relaxed italic text-[#FFFCF7]">
-                      {activeMood.line}
-                    </p>
-                    <div className="text-[11px] text-[#E6DDD0]/85 border-t border-white/10 pt-1.5">
-                      {data.home.lastEvent}
-                    </div>
                   </div>
                 </div>
               </div>
